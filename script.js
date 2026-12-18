@@ -841,7 +841,7 @@ class CursorSwarm {
       return;
     }
 
-    if (e.target instanceof Element && e.target.closest('button, a')) return;
+    if (e.target instanceof Element && e.target.closest('button, a, p, h1, h2, h3, dd, dt, li, code, time, summary, label')) return;
     this.holding = true;
     this.holdTime = 0;
     this.holdPos = { x: e.clientX, y: e.clientY };
@@ -1027,13 +1027,13 @@ class CursorSwarm {
           h.tx = rect.x + rect.w * (i ? 0.5 : 1);
           h.ty = rect.y + rect.h;
         });
-        if (Math.hypot(lead.x - rect.x, lead.y - rect.y) < 12 || task.t > 1.1) {
+        if (Math.hypot(lead.x - rect.x, lead.y - rect.y) < 12 || task.t > 0.65) {
           task.phase = 'draw';
           task.t = 0;
           if (task.type === 'img' || task.type === 'box') el.classList.add('stage');
         }
       } else if (task.phase === 'draw') {
-        const dur = 0.3 + Math.min(0.45, (rect.w + rect.h) / 2600);
+        const dur = 0.24 + Math.min(0.38, (rect.w + rect.h) / 2800);
         task.p = easeOutCubic(Math.min(1, task.t / dur));
         lead.tx = rect.x + rect.w * task.p;
         lead.ty = rect.y + rect.h * task.p;
@@ -1981,7 +1981,7 @@ function bootExperience() {
   if (introShutter && !prefersReducedMotion) {
     const fill = introShutter.querySelector('.shutter-fill');
     const pct = introShutter.querySelector('.shutter-pct');
-    const dur = 640;
+    const dur = 500;
     let start = null;
     let opened = false;
 
@@ -1992,12 +1992,12 @@ function bootExperience() {
       if (pct) pct.textContent = '100%';
       introShutter.classList.add('is-open');
       document.body.classList.add('loaded');
-      setTimeout(animateCounters, 240);
-      setTimeout(() => introShutter.classList.add('is-done'), 760);
+      setTimeout(animateCounters, 200);
+      setTimeout(() => introShutter.classList.add('is-done'), 720);
     };
 
-    swarm?.start(720);
-    setTimeout(openShutter, 900);
+    swarm?.start(440);
+    setTimeout(openShutter, 760);
 
     function tickShutter(now) {
       if (opened) return;
@@ -2517,12 +2517,20 @@ updateThemeLabel();
 const menuButton = document.querySelector('.menu-toggle');
 const mobileMenu = document.querySelector('.mobile-menu');
 
+function syncOverlayState() {
+  const modalOpen = document.getElementById('project-modal')?.classList.contains('open');
+  const paletteOpen = document.querySelector('.command-palette')?.classList.contains('open');
+  const menuOpen = mobileMenu?.classList.contains('open');
+  document.body.classList.toggle('sheet-open', Boolean(modalOpen || paletteOpen));
+  setScrollLocked(Boolean(modalOpen || paletteOpen || menuOpen));
+}
+
 function closeMenu() {
   menuButton.classList.remove('open');
   mobileMenu.classList.remove('open');
   menuButton.setAttribute('aria-expanded', 'false');
   mobileMenu.setAttribute('aria-hidden', 'true');
-  setScrollLocked(false);
+  syncOverlayState();
 }
 
 menuButton.addEventListener('click', () => {
@@ -2531,62 +2539,10 @@ menuButton.addEventListener('click', () => {
   mobileMenu.classList.toggle('open', opening);
   menuButton.setAttribute('aria-expanded', String(opening));
   mobileMenu.setAttribute('aria-hidden', String(!opening));
-  setScrollLocked(opening);
+  syncOverlayState();
 });
 
 mobileMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
-
-/* -------------------------------------------------------------------------- */
-/*  Scroll Reveals & Staggered Wave                                           */
-/* -------------------------------------------------------------------------- */
-const reveals = document.querySelectorAll('.reveal');
-const revealCards = document.querySelectorAll('.reveal-card');
-const staggerItems = document.querySelectorAll('.stagger-item');
-
-if (prefersReducedMotion) {
-  reveals.forEach((el) => el.classList.add('visible'));
-  revealCards.forEach((el) => el.classList.add('visible'));
-  staggerItems.forEach((el) => el.classList.add('visible'));
-} else {
-  const sectionRevealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        sectionRevealObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.06, rootMargin: '0px 0px -40px 0px' });
-
-  reveals.forEach((el) => sectionRevealObserver.observe(el));
-
-  const cardObserver = new IntersectionObserver((entries) => {
-    let waveIndex = 0;
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.style.transitionDelay = `${Math.min(waveIndex * 80, 240)}ms`;
-        entry.target.classList.add('visible');
-        cardObserver.unobserve(entry.target);
-        waveIndex += 1;
-      }
-    });
-  }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-
-  revealCards.forEach((card) => cardObserver.observe(card));
-
-  const staggerObserver = new IntersectionObserver((entries) => {
-    let idx = 0;
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.style.transitionDelay = `${Math.min(idx * 55, 280)}ms`;
-        entry.target.classList.add('visible');
-        staggerObserver.unobserve(entry.target);
-        idx += 1;
-      }
-    });
-  }, { threshold: 0.1, rootMargin: '0px 0px -24px 0px' });
-
-  staggerItems.forEach((item) => staggerObserver.observe(item));
-}
 
 /* -------------------------------------------------------------------------- */
 /*  Sidebar Active Indicator & Scroll Effects                                 */
@@ -2692,7 +2648,11 @@ function updateFilterPill() {
   if (!filterPill || !filterBar) return;
   const active = filterBar.querySelector('button.active');
   if (!active) return;
-  filterPill.style.transform = `translateX(${active.offsetLeft}px) scaleX(${active.offsetWidth})`;
+  const barW = filterPill.offsetWidth;
+  if (!barW) return;
+  const left = Math.max(0, active.offsetLeft - 4);
+  const right = Math.max(0, barW - (left + active.offsetWidth));
+  filterPill.style.clipPath = `inset(0 ${right.toFixed(1)}px 0 ${left.toFixed(1)}px round 8px)`;
 }
 
 function rebalanceGrid() {
@@ -2811,6 +2771,7 @@ if (isFinePointer && !prefersReducedMotion) {
   // 3D Micro-Tilt, Floating Parallax Layers & Holofoil Glare on Project Visuals and Portrait
   document.querySelectorAll('.tilt-surface').forEach((surface) => {
     surface.addEventListener('mousemove', (e) => {
+      if (surface.classList.contains('is-flipped')) return;
       const rect = surface.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
@@ -2961,8 +2922,7 @@ function openProjectModal(projectId) {
   renderModalProject(index);
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('sheet-open');
-  setScrollLocked(true);
+  syncOverlayState();
   soundEngine.playTick(720, 0.03);
   requestAnimationFrame(() => modal.querySelector('.modal-close').focus());
 }
@@ -2971,17 +2931,20 @@ function closeProjectModal() {
   if (!modal.classList.contains('open')) return;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
-  document.body.classList.remove('sheet-open');
-  setScrollLocked(false);
+  syncOverlayState();
   modalReturnFocus?.focus();
 }
 
 document.querySelectorAll('[data-open-modal]').forEach((trigger) => {
-  trigger.addEventListener('click', () => openProjectModal(trigger.dataset.openModal));
+  trigger.addEventListener('click', () => {
+    if (trigger.classList.contains('is-flipped')) return;
+    openProjectModal(trigger.dataset.openModal);
+  });
   if (trigger.getAttribute('role') === 'button') {
     trigger.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
+        if (trigger.classList.contains('is-flipped')) return;
         openProjectModal(trigger.dataset.openModal);
       }
     });
@@ -3099,8 +3062,7 @@ function openPalette() {
   previousFocus = document.activeElement;
   palette.classList.add('open');
   palette.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('sheet-open');
-  setScrollLocked(true);
+  syncOverlayState();
   soundEngine.playTick(760, 0.03);
   paletteInput.value = '';
   commandItems.forEach((item) => { item.hidden = false; });
@@ -3114,8 +3076,7 @@ function closePalette() {
   if (!palette.classList.contains('open')) return;
   palette.classList.remove('open');
   palette.setAttribute('aria-hidden', 'true');
-  if (!modal.classList.contains('open')) document.body.classList.remove('sheet-open');
-  setScrollLocked(false);
+  syncOverlayState();
   previousFocus?.focus();
 }
 
@@ -3171,7 +3132,9 @@ palette.querySelectorAll('[data-command="project"]').forEach((btn) => {
   });
 });
 
-/* Global Keyboard Shortcuts */
+/* Global Keyboard Shortcuts & Secret Word Buffer */
+let typedSecretBuffer = '';
+
 document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
@@ -3222,6 +3185,7 @@ document.addEventListener('keydown', (event) => {
     !(event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))
   ) {
     const key = event.key.toLowerCase();
+    const prevBuffer = typedSecretBuffer;
     if (event.key.length === 1 && /[a-z0-9]/i.test(event.key)) {
       typedSecretBuffer = (typedSecretBuffer + key).slice(-6);
       swarm?.spawnFloatingKey(event.key.toUpperCase());
@@ -3237,9 +3201,9 @@ document.addEventListener('keydown', (event) => {
       }
     }
 
-    if (key === 'r' && !typedSecretBuffer.endsWith('welmar')) swarm?.rebuild();
+    if (key === 'r' && !prevBuffer.endsWith('welma')) swarm?.rebuild();
     else if (key === 'x') toggleXrayMode();
-    else if (key === 'm') toggleSound();
+    else if (key === 'm' && !prevBuffer.endsWith('wel')) toggleSound();
     else if (key === 'g') toggleGravityPills();
   }
 });
@@ -3248,7 +3212,6 @@ document.addEventListener('keydown', (event) => {
 /*  Additional Interactive Engines (Sound, 3D Flip, Signature, Notes,         */
 /*  Gravity Pills, Section Ruler, Brand Wave, Hero Blob)                      */
 /* -------------------------------------------------------------------------- */
-let typedSecretBuffer = '';
 
 // 1. Tactile Micro-Sound Toggle
 const soundBtn = document.querySelector('.sound-btn');
@@ -3585,8 +3548,8 @@ const bookingSubmit = bookingForm.querySelector('button[type="submit"]');
 const bookingSubmitLabel = bookingSubmit.childNodes[0];
 
 function showBookingAlert(icon, title, text) {
-  if (typeof Swal === 'undefined') return;
-  Swal.fire({
+  if (typeof Swal === 'undefined') return Promise.resolve();
+  return Swal.fire({
     icon,
     title,
     text,
@@ -3606,7 +3569,7 @@ bookingForm.addEventListener('submit', async (event) => {
     invalidFields.forEach((field) => field.classList.add('invalid'));
     bookingStatus.textContent = 'Please complete all required fields with valid information.';
     bookingStatus.classList.add('error');
-    showBookingAlert('warning', 'A few details are missing', 'Please complete the required fields before sending your booking request.');
+    await showBookingAlert('warning', 'A few details are missing', 'Please complete the required fields before sending your booking request.');
     invalidFields[0].focus();
     return;
   }
