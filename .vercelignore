@@ -1,6 +1,11 @@
 .git
+.env*
 .resume-qa*/
 .resume-pdf-qa/
 .token-optimizer/
+.agents
 .agents/
+.codex
 .codex/
+build_resume.py
+DESIGN-NOTES.md
