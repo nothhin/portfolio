@@ -504,12 +504,18 @@ class CursorSwarm {
   }
 
   start(initialDelay = 260) {
-    this.isStatic = prefersReducedMotion || !root.classList.contains('js');
+    this.isStatic = prefersReducedMotion;
     if (this.isStatic) {
       this.items.forEach((item) => this.finish(item));
       this.canvas.style.display = 'none';
       return;
     }
+    // Even if a slow CDN load triggered the failsafe before script.js ran,
+    // keep the interactive cursor swarm alive and re-enable [data-b] transitions.
+    if (!root.classList.contains('js')) {
+      this.items.forEach((item) => this.finish(item));
+    }
+    this.canvas.style.display = '';
     this.size();
     this.spawnAgents();
     addEventListener('resize', this.size);
@@ -531,6 +537,7 @@ class CursorSwarm {
 
   rebuild() {
     if (this.isStatic) return;
+    root.classList.add('js');
     this.reset();
     this.agents.forEach((agent) => {
       const a = Math.random() * Math.PI * 2;
