@@ -1,4 +1,834 @@
 const root = document.documentElement;
+const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isFinePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+/* -------------------------------------------------------------------------- */
+/*  Project Case Study Data (All 7 Systems)                                   */
+/* -------------------------------------------------------------------------- */
+const PROJECTS = [
+  {
+    id: 'interntrack',
+    number: '01',
+    title: 'InternTrack',
+    subtitle: 'University OJT & internship management platform',
+    category: 'LIVE / SLSU OJT SYSTEM',
+    status: 'Live in production',
+    year: '2026',
+    image: 'assets/projects/interntrack.png',
+    mobileFrame: false,
+    summary:
+      'A production Internship (OJT) Management System built for Southern Leyte State University (SLSU). It tracks the full student internship lifecycle by academic year and semester, from applications and company slot capacity to official endorsement PDFs, DTR logs, and audit trails.',
+    highlights: [
+      'End-to-end student & coordinator workflows across Applications, Partner Companies, Transactional Deployments, DTR & Hours, Daily Journals, Evaluations, and Reports.',
+      'Row-level database locking on company slot capacities to guarantee over-deployment is impossible, with every dashboard KPI derived live from a shared metrics service.',
+      'Automated generation of locked, versioned SHA-256 endorsement letters, internship agreements, and MOAs plus queued email notifications and append-only audit logging.',
+      'Includes OJT analytics, voice announcements, mobile PDF document scanning, and RA 10173 Data Privacy protections.'
+    ],
+    stack: ['Laravel 12', 'Inertia.js v2', 'React 18', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'Hostinger'],
+    liveUrl: 'https://ojtfcis.com/',
+    repoUrl: 'https://github.com/nothhin/interntrack'
+  },
+  {
+    id: 'savervet',
+    number: '02',
+    title: 'SaverVet Distribution',
+    subtitle: 'Hybrid B2C & B2B veterinary supply storefront',
+    category: 'CLIENT / B2B & B2C E-COMMERCE',
+    status: 'Live client storefront',
+    year: '2026',
+    image: 'assets/projects/savervet-distribution.png',
+    mobileFrame: false,
+    summary:
+      'A hybrid retail storefront and verified veterinary clinic ordering portal built for SaverVet Distribution Veterinary Products Trading in Butuan City, serving veterinary clinics, pet shops, and pet owners across Caraga and Mindanao.',
+    highlights: [
+      'Dual-mode storefront: public retail buyers browse & order via bank transfer or COD, while verified veterinary clinics unlock custom Price Tiers, Credit Limits, and Net 15 / Net 30 terms.',
+      'Built-in Purchase Order (PO #) checkout, 1-click Quick Reorder, promo deals (e.g., 3+1 / 10+2), and live price list downloads.',
+      'Automated VAT-compliant PDF Invoices, Purchase Orders, Delivery Receipts, and Statements of Account (SOA) powered by DomPDF.',
+      'Full Staff & Admin backoffice covering multi-variant catalogs, clinic permit verification, stock management, payment reconciliation, and automated overdue AR tracking.'
+    ],
+    stack: ['Laravel 12', 'Inertia.js v3', 'React 19', 'TypeScript', 'Tailwind CSS', 'MySQL', 'DomPDF', 'Hostinger'],
+    liveUrl: 'https://savervet.ph/',
+    repoUrl: 'https://github.com/nothhin/savervet-distribution'
+  },
+  {
+    id: 'snowaz-staycation',
+    number: '03',
+    title: 'SnowAZ Staycation',
+    subtitle: 'Direct-booking and property operations system',
+    category: 'CLIENT / LIVE RESERVATIONS',
+    status: 'Live client system',
+    year: '2026',
+    image: 'assets/projects/snowaz-staycation.png',
+    mobileFrame: false,
+    summary:
+      'A direct-booking condo reservation and property operations platform enabling guests to inspect live calendar availability, calculate stay totals automatically, and manage bookings end-to-end.',
+    highlights: [
+      'Real-time date availability engine with guided guest booking flow and instant pricing breakdowns including extra guests and parking fees.',
+      'Deposit tracking, guest self-service booking lookup, and automated booking lifecycle notifications.',
+      'Dedicated admin dashboard for approving reservations, blocking dates, and tracking staycation occupancy.'
+    ],
+    stack: ['Next.js', 'TypeScript', 'Supabase', 'PostgreSQL', 'Vercel'],
+    liveUrl: 'https://snowaz-staycation.vercel.app/#availability',
+    repoUrl: null
+  },
+  {
+    id: 'snowaz-car-rental',
+    number: '04',
+    title: 'SnowAZ Car Rental',
+    subtitle: 'Vehicle booking and rental operations system',
+    category: 'CLIENT / LIVE CAR RENTAL',
+    status: 'Live client system',
+    year: '2026',
+    image: 'assets/projects/snowaz-car-rental.png',
+    mobileFrame: false,
+    summary:
+      'A full-stack vehicle rental reservation platform providing fleet availability checks, instant rental estimates, delivery-zone mapping, and a mobile-friendly admin review workflow.',
+    highlights: [
+      'Live fleet availability calendar with automatic duration, extra-hour, delivery-zone, and downpayment calculations.',
+      'Guided multi-step booking experience with customer booking lookup and status updates.',
+      'Mobile-optimized admin workflow for reviewing bookings, verifying payments, and managing fleet schedules.'
+    ],
+    stack: ['Next.js', 'TypeScript', 'Supabase', 'PostgreSQL', 'Vercel'],
+    liveUrl: 'https://snowaz-car-rental.vercel.app/',
+    repoUrl: null
+  },
+  {
+    id: 'abangbus',
+    number: '05',
+    title: 'AbangBus',
+    subtitle: 'Mobile transit tracking application',
+    category: 'APP / GUEST DASHBOARD',
+    status: 'Under development',
+    year: '2026',
+    image: 'assets/projects/abangbus.png',
+    mobileFrame: true,
+    mobileDark: false,
+    summary:
+      'A role-based mobile bus tracking application designed for the Ormoc–Sogod transit corridor. Drivers publish live GPS telemetry while commuters browse active buses, routes, ETAs, and saved stops.',
+    highlights: [
+      'Built with Expo Router and React Native supporting guest rider access, authenticated commuters, and driver GPS publishing modes.',
+      'Geospatial route and stop queries backed by Supabase PostgreSQL + PostGIS and Realtime location channels.',
+      'Hardened with OAuth, Row-Level Security policies, audited role changes, and validation-backed RPC workflows.'
+    ],
+    stack: ['Expo', 'React Native', 'TypeScript', 'Supabase', 'PostGIS', 'OAuth'],
+    liveUrl: null,
+    repoUrl: 'https://github.com/Welmar6627/abangbus'
+  },
+  {
+    id: 'uncleworks-kitchen',
+    number: '06',
+    title: 'UncleWorks Kitchen',
+    subtitle: 'Mobile-first ordering and kitchen management',
+    category: 'LIVE / FOOD ORDERING',
+    status: 'Live client app',
+    year: '2026',
+    image: 'assets/projects/uncleworks-kitchen.png',
+    mobileFrame: true,
+    mobileDark: true,
+    summary:
+      'A mobile-first food ordering experience and kitchen workflow tailored for local delivery in Catarman, featuring instant menu search, cart management, customer accounts, and cash-on-delivery.',
+    highlights: [
+      'Thumb-friendly mobile ordering flow supporting both guest and account-based checkout.',
+      'Live order tracking, walk-in kitchen order support, and inventory-aware menu availability.',
+      'Edge-deployed on Cloudflare Workers for low-latency browsing even on mobile networks.'
+    ],
+    stack: ['Next.js', 'React', 'Ordering UI', 'Cloudflare Workers'],
+    liveUrl: 'https://uncleworks-kitchen.allankey444.workers.dev/',
+    repoUrl: null
+  },
+  {
+    id: 'voting-system',
+    number: '07',
+    title: 'Voting System',
+    subtitle: 'Console election management program',
+    category: 'SOURCE / GITHUB',
+    status: 'Under development',
+    year: '2025',
+    image: 'assets/projects/voting-system.png',
+    mobileFrame: false,
+    summary:
+      'A structured, role-based C# and .NET console election system covering voter registration, multi-position candidate management, ballot casting, and transparent vote tallies.',
+    highlights: [
+      'Separated voter and administrator workflows enforcing one-vote-per-voter ballot integrity.',
+      'Supports candidate management across seven distinct election positions with formatted result tables.',
+      'Built as a clean software-foundations project demonstrating modular C# architecture.'
+    ],
+    stack: ['C#', '.NET', 'Console App'],
+    liveUrl: null,
+    repoUrl: 'https://github.com/Welmar6627/Code-Project'
+  }
+];
+
+/* -------------------------------------------------------------------------- */
+/*  Smooth Scroll (Lenis with graceful native fallback)                       */
+/* -------------------------------------------------------------------------- */
+let lenis = null;
+if (typeof Lenis !== 'undefined' && !prefersReducedMotion) {
+  lenis = new Lenis({
+    duration: 1.15,
+    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    smoothWheel: true,
+    wheelMultiplier: 0.95,
+    touchMultiplier: 1.5
+  });
+
+  function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+}
+
+function scrollToTarget(target, offset = -12) {
+  if (lenis) {
+    lenis.scrollTo(target, { offset, duration: 1.15 });
+  } else if (typeof target === 'number') {
+    window.scrollTo({ top: target, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  } else if (target instanceof Element) {
+    target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+}
+
+function setScrollLocked(locked) {
+  document.body.style.overflow = locked ? 'hidden' : '';
+  if (lenis) {
+    locked ? lenis.stop() : lenis.start();
+  }
+}
+
+document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+  anchor.addEventListener('click', (event) => {
+    const id = anchor.getAttribute('href');
+    if (!id || id === '#') return;
+    const target = document.querySelector(id);
+    if (!target) return;
+    event.preventDefault();
+    scrollToTarget(target, id === '#home' ? 0 : -16);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/*  Hero Entrance & Stat Counter Animation                                    */
+/* -------------------------------------------------------------------------- */
+function animateCounters() {
+  const counters = document.querySelectorAll('[data-count]');
+  counters.forEach((el) => {
+    const target = parseInt(el.dataset.count, 10);
+    const pad = parseInt(el.dataset.pad || '0', 10);
+    if (Number.isNaN(target)) return;
+    if (prefersReducedMotion) {
+      el.textContent = String(target).padStart(pad, '0');
+      return;
+    }
+    const start = performance.now();
+    const duration = 950;
+    function tick(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 4);
+      const current = Math.round(eased * target);
+      el.textContent = String(current).padStart(pad, '0');
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Multiplayer Cursor Swarm Revealer (inspired by kenny-portfolio)           */
+/* -------------------------------------------------------------------------- */
+const SWARM_DARK_COLORS = ['#f2efe8', '#c9a86a', '#ff8fa3', '#8fd3ff', '#b4f08a', '#d4a8ff', '#ffd27a'];
+const SWARM_LIGHT_COLORS = ['#18181b', '#b45309', '#be123c', '#0369a1', '#15803d', '#6d28d9', '#c2410c'];
+const SWARM_NAMES = ['grid', 'type', 'pixel', 'frame', 'copy', 'layout', 'style', 'motion', 'scale', 'color', 'align', 'space', 'shape', 'depth'];
+
+function getSwarmRect(el) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left, y: r.top, w: r.width, h: r.height };
+}
+
+function splitHeadingIntoChars(el) {
+  el.setAttribute('aria-label', (el.textContent || '').replace(/\s+/g, ' ').trim());
+  const walk = (node) => {
+    [...node.childNodes].forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const parts = (child.textContent || '').split(/(\s+)/);
+        const frag = document.createDocumentFragment();
+        parts.forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) {
+            frag.appendChild(document.createTextNode(part));
+            return;
+          }
+          const word = document.createElement('span');
+          word.style.whiteSpace = 'nowrap';
+          word.style.display = 'inline-block';
+          word.setAttribute('aria-hidden', 'true');
+          [...part].forEach((ch) => {
+            const span = document.createElement('span');
+            span.className = 'ch';
+            span.textContent = ch;
+            word.appendChild(span);
+          });
+          frag.appendChild(word);
+        });
+        child.replaceWith(frag);
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        walk(child);
+      }
+    });
+  };
+  walk(el);
+}
+
+class CursorSwarm {
+  constructor(canvas, elements) {
+    this.canvas = canvas;
+    this.cx = canvas.getContext('2d');
+    this.items = elements.map((el, index) => ({
+      el,
+      index,
+      state: 'idle',
+      chars: [...el.querySelectorAll('.ch')]
+    }));
+    this.agents = [];
+    this.queue = [];
+    this.tasks = [];
+    this.isStatic = false;
+    this.started = false;
+    this.startTimer = 0;
+    this.raf = 0;
+    this.last = 0;
+    this.scanT = 0;
+    this.W = 0;
+    this.H = 0;
+    this.DPR = 1;
+    this.mouse = null;
+
+    this.size = this.size.bind(this);
+    this.onPointer = this.onPointer.bind(this);
+    this.frame = this.frame.bind(this);
+  }
+
+  isDark() {
+    return root.dataset.theme === 'dark';
+  }
+
+  palette() {
+    return this.isDark() ? SWARM_DARK_COLORS : SWARM_LIGHT_COLORS;
+  }
+
+  agentCount(width) {
+    return width < 700 ? 12 : Math.round(24 + 8 * Math.min(1, Math.max(0, (width - 1440) / 760)));
+  }
+
+  start() {
+    this.isStatic = prefersReducedMotion || !root.classList.contains('js');
+    if (this.isStatic) {
+      this.items.forEach((item) => this.finish(item));
+      this.canvas.style.display = 'none';
+      return;
+    }
+    this.size();
+    this.spawnAgents();
+    addEventListener('resize', this.size);
+    addEventListener('pointermove', this.onPointer, { passive: true });
+    this.startAfter(260);
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  refreshThemeColors() {
+    const pal = this.palette();
+    this.agents.forEach((agent, idx) => {
+      agent.col = pal[idx % pal.length];
+    });
+  }
+
+  rebuild() {
+    if (this.isStatic) return;
+    this.reset();
+    this.agents.forEach((agent) => {
+      const a = Math.random() * Math.PI * 2;
+      agent.vx = Math.cos(a) * 14;
+      agent.vy = Math.sin(a) * 14;
+    });
+    this.startAfter(450);
+  }
+
+  ensureVisibleBuilt(elements) {
+    if (this.isStatic) return;
+    elements.forEach((el) => {
+      const item = this.items.find((i) => i.el === el);
+      if (item && item.state === 'idle') {
+        this.enqueue(item);
+      }
+    });
+  }
+
+  startAfter(ms) {
+    this.started = false;
+    clearTimeout(this.startTimer);
+    this.startTimer = window.setTimeout(() => {
+      this.started = true;
+      this.scan();
+    }, ms);
+  }
+
+  reset() {
+    this.tasks.slice().forEach((task) => this.endTask(task));
+    this.queue.length = 0;
+    this.items.forEach((item) => {
+      item.el.classList.remove('stage', 'built', 'solid');
+      item.chars.forEach((ch) => ch.classList.remove('on'));
+      item.state = 'idle';
+    });
+  }
+
+  size() {
+    this.DPR = Math.min(window.devicePixelRatio || 1, 2);
+    this.W = window.innerWidth;
+    this.H = window.innerHeight;
+    this.canvas.width = this.W * this.DPR;
+    this.canvas.height = this.H * this.DPR;
+    if (!this.agents.length) return;
+    const target = this.agentCount(this.W);
+    while (this.agents.length < target) this.agents.push(this.makeAgent(this.agents.length));
+    for (let i = this.agents.length - 1; i >= 0 && this.agents.length > target; i--) {
+      if (!this.agents[i].task) this.agents.splice(i, 1);
+    }
+    this.agents.forEach((agent) => {
+      agent.vx *= 0.5;
+      agent.vy *= 0.5;
+      agent.x = Math.min(this.W - 4, Math.max(4, agent.x));
+      agent.y = Math.min(this.H - 4, Math.max(4, agent.y));
+    });
+  }
+
+  onPointer(e) {
+    this.mouse = { x: e.clientX, y: e.clientY, t: performance.now() };
+  }
+
+  spawnAgents() {
+    const count = this.agentCount(this.W);
+    this.agents = [];
+    for (let i = 0; i < count; i++) {
+      this.agents.push(this.makeAgent(i));
+    }
+  }
+
+  makeAgent(index) {
+    const pal = this.palette();
+    const angle = Math.random() * Math.PI * 2;
+    return {
+      x: this.W * 0.54 + Math.cos(angle) * 70,
+      y: this.H * 0.36 + Math.sin(angle) * 45,
+      vx: Math.cos(angle) * 2.4,
+      vy: Math.sin(angle) * 2.4,
+      col: pal[index % pal.length],
+      name: SWARM_NAMES[index % SWARM_NAMES.length],
+      task: null,
+      tx: 0,
+      ty: 0,
+      ang: 0,
+      beam: false
+    };
+  }
+
+  scan() {
+    this.items = this.items.filter((item) => item.el.isConnected);
+    const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
+    const cutoff = atBottom ? window.innerHeight : window.innerHeight * 0.92;
+    this.items.forEach((item) => {
+      if (item.state !== 'idle') return;
+      if (item.el.classList.contains('filtered-out')) return;
+      const rect = item.el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+      if (rect.top < cutoff && rect.bottom > 0) {
+        this.enqueue(item);
+      }
+    });
+  }
+
+  enqueue(item) {
+    item.state = 'queued';
+    this.queue.push(item);
+    this.queue.sort((a, b) => a.index - b.index);
+  }
+
+  finish(item) {
+    item.el.classList.add('stage', 'built');
+    if (item.el.dataset.b === 'h') {
+      item.chars.forEach((ch) => ch.classList.add('on'));
+      item.el.classList.add('solid');
+    }
+    item.state = 'done';
+  }
+
+  freeAgents() {
+    return this.agents.filter((a) => !a.task);
+  }
+
+  startTask(item) {
+    const free = this.freeAgents();
+    if (free.length < 2) return false;
+    const rect = item.el.getBoundingClientRect();
+    free.sort((a, b) => Math.hypot(a.x - rect.left, a.y - rect.top) - Math.hypot(b.x - rect.left, b.y - rect.top));
+    const type = item.el.dataset.b;
+    const crewSize = type === 'box' && rect.width * rect.height > 60000 ? 3 : 2;
+    const crew = free.slice(0, crewSize);
+    const task = { item, type, crew, phase: 'go', t: 0, p: 0, typed: 0 };
+    crew.forEach((a) => { a.task = task; });
+    item.state = 'building';
+    this.tasks.push(task);
+    return true;
+  }
+
+  endTask(task) {
+    task.crew.forEach((a) => {
+      a.task = null;
+      a.beam = false;
+      a.vx += (Math.random() - 0.5) * 6;
+      a.vy += (Math.random() - 0.5) * 6;
+    });
+    const idx = this.tasks.indexOf(task);
+    if (idx !== -1) this.tasks.splice(idx, 1);
+  }
+
+  step(dt, now) {
+    const { W, H, agents, queue, tasks } = this;
+    this.scanT += dt;
+    if (this.started && this.scanT > 0.14) {
+      this.scanT = 0;
+      this.scan();
+    }
+
+    if (this.started) {
+      while (queue.length && tasks.length < 6) {
+        const nextItem = queue[0];
+        if (!nextItem.el.isConnected || nextItem.el.classList.contains('filtered-out')) {
+          queue.shift();
+          nextItem.state = 'idle';
+          continue;
+        }
+        const rect = nextItem.el.getBoundingClientRect();
+        if (rect.bottom < -40 || rect.top > H + 40) {
+          queue.shift();
+          nextItem.state = 'idle';
+        } else {
+          if (!this.startTask(nextItem)) break;
+          queue.shift();
+        }
+      }
+    }
+
+    const easeOutCubic = (x) => 1 - (1 - x) ** 3;
+    const charStep = 0.026;
+
+    tasks.slice().forEach((task) => {
+      const el = task.item.el;
+      if (!el.isConnected || el.classList.contains('filtered-out')) {
+        this.endTask(task);
+        return;
+      }
+      const rect = getSwarmRect(el);
+      task.t += dt;
+      const lead = task.crew[0];
+      const helpers = task.crew.slice(1);
+
+      if (rect.y + rect.h < -220 || rect.y > H + 220 || rect.x + rect.w < -220 || rect.x > W + 220) {
+        this.finish(task.item);
+        this.endTask(task);
+        return;
+      }
+
+      if (task.phase === 'go') {
+        lead.tx = rect.x;
+        lead.ty = rect.y;
+        helpers.forEach((h, i) => {
+          h.tx = rect.x + rect.w * (i ? 0.5 : 1);
+          h.ty = rect.y + rect.h;
+        });
+        if (Math.hypot(lead.x - rect.x, lead.y - rect.y) < 12 || task.t > 1.1) {
+          task.phase = 'draw';
+          task.t = 0;
+          if (task.type === 'img' || task.type === 'box') el.classList.add('stage');
+        }
+      } else if (task.phase === 'draw') {
+        const dur = 0.3 + Math.min(0.45, (rect.w + rect.h) / 2600);
+        task.p = easeOutCubic(Math.min(1, task.t / dur));
+        lead.tx = rect.x + rect.w * task.p;
+        lead.ty = rect.y + rect.h * task.p;
+        helpers.forEach((h, i) => {
+          h.tx = rect.x + rect.w * (i ? 0.15 : 0.9);
+          h.ty = rect.y + rect.h * (i ? 0.9 : 0.1);
+        });
+        if (task.p >= 1) {
+          task.phase = 'fill';
+          task.t = 0;
+          if (task.type === 'h') el.classList.add('stage');
+          else el.classList.add('built');
+          if (task.type === 'h' || task.type === 't') lead.beam = true;
+        }
+      } else if (task.phase === 'fill') {
+        if (task.type === 'h') {
+          const chars = task.item.chars;
+          const count = Math.min(chars.length, Math.floor(task.t / charStep));
+          for (let i = task.typed; i < count; i++) chars[i].classList.add('on');
+          task.typed = count;
+          if (chars.length) {
+            const cRect = chars[Math.max(0, count - 1)].getBoundingClientRect();
+            lead.tx = cRect.right + 2;
+            lead.ty = cRect.top + cRect.height * 0.5;
+          }
+          helpers.forEach((h, i) => {
+            h.tx = rect.x + rect.w * (0.2 + 0.6 * Math.random());
+            h.ty = rect.y + rect.h * (0.3 + 0.4 * i);
+          });
+          if (count >= chars.length && task.t > chars.length * charStep + 0.22) {
+            el.classList.add('stage', 'built', 'solid');
+            task.phase = 'out';
+            task.t = 0;
+          }
+        } else {
+          const dur = task.type === 'img' ? 0.8 : task.type === 't' ? 0.65 : 0.45;
+          const p = Math.min(1, task.t / dur);
+          lead.tx = rect.x + rect.w * (task.type === 't' ? p : 0.5 + 0.3 * Math.sin(task.t * 6));
+          lead.ty = rect.y + rect.h * (task.type === 't' ? 0.5 : 0.5 + 0.3 * Math.cos(task.t * 5));
+          helpers.forEach((h, i) => {
+            h.tx = rect.x + rect.w * (0.25 + 0.5 * i) + Math.sin(task.t * 4 + i) * 18;
+            h.ty = rect.y + rect.h * 0.6 + Math.cos(task.t * 3 + i) * 14;
+          });
+          if (p >= 1) {
+            task.phase = 'out';
+            task.t = 0;
+          }
+        }
+      } else if (task.phase === 'out' && task.t > 0.32) {
+        task.item.state = 'done';
+        this.endTask(task);
+      }
+    });
+
+    // Boids flocking around the user's real mouse
+    const sec = now / 1000;
+    let targetX = W * (0.55 + Math.cos(sec * 0.31) * 0.3 + Math.cos(sec * 0.73) * 0.08);
+    let targetY = H * 0.45 + Math.sin(sec * 0.47) * H * 0.22;
+    targetX = Math.min(W - 60, Math.max(60, targetX));
+    if (this.mouse && now - this.mouse.t < 4200) {
+      targetX = targetX * 0.35 + this.mouse.x * 0.65;
+      targetY = targetY * 0.35 + this.mouse.y * 0.65;
+    }
+
+    const free = this.freeAgents();
+    let cx = 0;
+    let cy = 0;
+    let cvx = 0;
+    let cvy = 0;
+    free.forEach((a) => {
+      cx += a.x;
+      cy += a.y;
+      cvx += a.vx;
+      cvy += a.vy;
+    });
+    const denom = Math.max(1, free.length);
+    cx /= denom;
+    cy /= denom;
+    cvx /= denom;
+    cvy /= denom;
+
+    agents.forEach((agent) => {
+      let ax = 0;
+      let ay = 0;
+      if (agent.task) {
+        const dx = agent.tx - agent.x;
+        const dy = agent.ty - agent.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const speed = Math.min(16, dist * 0.19);
+        ax = ((dx / dist) * speed - agent.vx) * 0.36;
+        ay = ((dy / dist) * speed - agent.vy) * 0.36;
+      } else {
+        ax += (targetX - agent.x) * 0.00095 + (cx - agent.x) * 0.002 + (cvx - agent.vx) * 0.04;
+        ay += (targetY - agent.y) * 0.00095 + (cy - agent.y) * 0.002 + (cvy - agent.vy) * 0.04;
+        free.forEach((other) => {
+          if (other === agent) return;
+          const dx = agent.x - other.x;
+          const dy = agent.y - other.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 900 && d2 > 0) {
+            ax += (dx / d2) * 1.65;
+            ay += (dy / d2) * 1.65;
+          }
+        });
+        if (agent.x < 10) ax += (10 - agent.x) * 0.012;
+        else if (agent.x > W - 10) ax -= (agent.x - W + 10) * 0.012;
+        if (agent.y < 10) ay += (10 - agent.y) * 0.012;
+        else if (agent.y > H - 10) ay -= (agent.y - H + 10) * 0.012;
+
+        const speed = Math.hypot(agent.vx, agent.vy);
+        if (speed < 2.1) {
+          ax += agent.vx * 0.05;
+          ay += agent.vy * 0.05;
+        }
+        if (speed > 4.8) {
+          agent.vx *= 0.94;
+          agent.vy *= 0.94;
+        }
+      }
+
+      agent.vx += ax * dt * 60;
+      agent.vy += ay * dt * 60;
+      agent.x += agent.vx * dt * 60;
+      agent.y += agent.vy * dt * 60;
+
+      let diff = (agent.task ? 0 : Math.atan2(agent.vy, agent.vx) + Math.PI * 0.75) - agent.ang;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      agent.ang += diff * Math.min(1, dt * 10);
+    });
+  }
+
+  drawTaskOverlay(task) {
+    if (task.phase === 'go') return;
+    const { cx, W, H } = this;
+    const dark = this.isDark();
+    const rect = getSwarmRect(task.item.el);
+    const p = task.phase === 'draw' ? task.p : 1;
+    const alpha = task.phase === 'out' ? Math.max(0, 1 - task.t / 0.32) : 1;
+    const w = rect.w * p;
+    const h = rect.h * p;
+
+    const frameColor = dark ? '#c9a86a' : '#18181b';
+    const handleFill = dark ? '#0b0b0e' : '#ffffff';
+    const tagInk = dark ? '#14110a' : '#ffffff';
+
+    cx.save();
+    cx.globalAlpha = alpha;
+
+    if (task.phase === 'draw' || (task.phase === 'fill' && task.t < 0.28)) {
+      cx.lineWidth = 1;
+      cx.strokeStyle = dark ? 'rgba(255, 93, 93, 0.32)' : 'rgba(220, 38, 38, 0.24)';
+      cx.beginPath();
+      cx.moveTo(0, rect.y);
+      cx.lineTo(W, rect.y);
+      cx.moveTo(0, rect.y + h);
+      cx.lineTo(W, rect.y + h);
+      cx.stroke();
+
+      cx.strokeStyle = dark ? 'rgba(93, 210, 255, 0.32)' : 'rgba(2, 132, 199, 0.24)';
+      cx.beginPath();
+      cx.moveTo(rect.x, 0);
+      cx.lineTo(rect.x, H);
+      cx.moveTo(rect.x + w, 0);
+      cx.lineTo(rect.x + w, H);
+      cx.stroke();
+    }
+
+    cx.strokeStyle = frameColor;
+    cx.lineWidth = 1.2;
+    cx.strokeRect(rect.x + 0.5, rect.y + 0.5, w, h);
+
+    const handles = [
+      [0, 0], [w, 0], [0, h], [w, h],
+      [w / 2, 0], [w / 2, h], [0, h / 2], [w, h / 2]
+    ];
+    handles.forEach(([hx, hy]) => {
+      cx.fillStyle = handleFill;
+      cx.fillRect(rect.x + hx - 3, rect.y + hy - 3, 6, 6);
+      cx.strokeRect(rect.x + hx - 3, rect.y + hy - 3, 6, 6);
+    });
+
+    const label = `${Math.round(w)} × ${Math.round(h)}`;
+    cx.font = '500 10px "Geist Mono", monospace';
+    const textW = cx.measureText(label).width;
+    const tagX = rect.x + w / 2 - textW / 2 - 6;
+    const tagY = rect.y + h + 8;
+    cx.fillStyle = frameColor;
+    cx.fillRect(tagX, tagY, textW + 12, 16);
+    cx.fillStyle = tagInk;
+    cx.fillText(label, tagX + 6, tagY + 11.5);
+    cx.restore();
+  }
+
+  drawAgent(agent) {
+    const { cx } = this;
+    const dark = this.isDark();
+    cx.save();
+    cx.translate(agent.x, agent.y);
+    if (agent.beam) {
+      cx.strokeStyle = agent.col;
+      cx.lineWidth = 1.6;
+      cx.beginPath();
+      cx.moveTo(-3, -9);
+      cx.lineTo(3, -9);
+      cx.moveTo(0, -9);
+      cx.lineTo(0, 9);
+      cx.moveTo(-3, 9);
+      cx.lineTo(3, 9);
+      cx.stroke();
+    } else {
+      cx.rotate(agent.ang);
+      cx.beginPath();
+      cx.moveTo(0, 0);
+      cx.lineTo(0, 15);
+      cx.lineTo(4, 11.4);
+      cx.lineTo(6.6, 17.5);
+      cx.lineTo(9, 16.4);
+      cx.lineTo(6.5, 10.6);
+      cx.lineTo(11.2, 10.6);
+      cx.closePath();
+      cx.fillStyle = agent.col;
+      cx.fill();
+      cx.strokeStyle = dark ? 'rgba(0, 0, 0, 0.78)' : 'rgba(255, 255, 255, 0.92)';
+      cx.lineWidth = 1;
+      cx.stroke();
+    }
+    cx.restore();
+
+    if (agent.task && agent.task.crew[0] === agent) {
+      cx.font = '500 10px "Geist Mono", monospace';
+      const tw = cx.measureText(agent.name).width;
+      cx.fillStyle = agent.col;
+      cx.fillRect(agent.x + 12, agent.y + 14, tw + 10, 16);
+      cx.fillStyle = dark ? '#0b0b0e' : '#ffffff';
+      cx.fillText(agent.name, agent.x + 17, agent.y + 25.5);
+    }
+  }
+
+  frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    this.last = now;
+    this.step(dt, now);
+    const { cx, DPR, W, H } = this;
+    cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    cx.clearRect(0, 0, W, H);
+    this.tasks.forEach((task) => this.drawTaskOverlay(task));
+    this.agents.forEach((agent) => this.drawAgent(agent));
+    this.raf = requestAnimationFrame(this.frame);
+  }
+}
+
+let swarm = null;
+const swarmCanvas = document.getElementById('swarm');
+if (swarmCanvas) {
+  document.querySelectorAll('[data-b="h"]').forEach(splitHeadingIntoChars);
+  swarm = new CursorSwarm(swarmCanvas, [...document.querySelectorAll('[data-b]')]);
+  swarm.start();
+  window.__swarmBooted = true;
+}
+
+document.querySelectorAll('.rebuild-btn, .mobile-rebuild-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    swarm?.rebuild();
+  });
+});
+
+requestAnimationFrame(() => {
+  document.body.classList.add('loaded');
+  setTimeout(animateCounters, 600);
+});
+
+/* -------------------------------------------------------------------------- */
+/*  Theme Toggle with View Transitions Radial Ripple                          */
+/* -------------------------------------------------------------------------- */
 const themeButtons = document.querySelectorAll('.theme-toggle');
 const themeLabel = document.querySelector('.theme-label');
 
@@ -6,16 +836,47 @@ function updateThemeLabel() {
   if (themeLabel) themeLabel.textContent = root.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
 }
 
-themeButtons.forEach((button) => {
-  button.addEventListener('click', () => {
-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+function toggleTheme(originEvent) {
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  const apply = () => {
     root.dataset.theme = next;
     localStorage.setItem('portfolio-theme', next);
     updateThemeLabel();
-  });
-});
+    swarm?.refreshThemeColors();
+  };
+
+  if (!document.startViewTransition || prefersReducedMotion) {
+    apply();
+    return;
+  }
+
+  let x = window.innerWidth / 2;
+  let y = window.innerHeight / 2;
+  if (originEvent && typeof originEvent.clientX === 'number' && (originEvent.clientX || originEvent.clientY)) {
+    x = originEvent.clientX;
+    y = originEvent.clientY;
+  } else if (originEvent?.currentTarget?.getBoundingClientRect) {
+    const rect = originEvent.currentTarget.getBoundingClientRect();
+    x = rect.left + rect.width / 2;
+    y = rect.top + rect.height / 2;
+  }
+
+  const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const transition = document.startViewTransition(apply);
+  transition.ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+      { duration: 560, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
+    );
+  }).catch(() => {});
+}
+
+themeButtons.forEach((button) => button.addEventListener('click', (event) => toggleTheme(event)));
 updateThemeLabel();
 
+/* -------------------------------------------------------------------------- */
+/*  Mobile Menu                                                               */
+/* -------------------------------------------------------------------------- */
 const menuButton = document.querySelector('.menu-toggle');
 const mobileMenu = document.querySelector('.mobile-menu');
 
@@ -24,7 +885,7 @@ function closeMenu() {
   mobileMenu.classList.remove('open');
   menuButton.setAttribute('aria-expanded', 'false');
   mobileMenu.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
+  setScrollLocked(false);
 }
 
 menuButton.addEventListener('click', () => {
@@ -33,111 +894,490 @@ menuButton.addEventListener('click', () => {
   mobileMenu.classList.toggle('open', opening);
   menuButton.setAttribute('aria-expanded', String(opening));
   mobileMenu.setAttribute('aria-hidden', String(!opening));
-  document.body.style.overflow = opening ? 'hidden' : '';
+  setScrollLocked(opening);
 });
 
 mobileMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMenu(); });
 
+/* -------------------------------------------------------------------------- */
+/*  Scroll Reveals & Staggered Wave                                           */
+/* -------------------------------------------------------------------------- */
 const reveals = document.querySelectorAll('.reveal');
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('visible');
-      observer.unobserve(entry.target);
-    }
-  });
-}, { threshold: .08 });
-reveals.forEach((item, index) => {
-  item.style.transitionDelay = `${Math.min(index * 70 + 50, 330)}ms`;
-  observer.observe(item);
-});
+const revealCards = document.querySelectorAll('.reveal-card');
+const staggerItems = document.querySelectorAll('.stagger-item');
 
+if (prefersReducedMotion) {
+  reveals.forEach((el) => el.classList.add('visible'));
+  revealCards.forEach((el) => el.classList.add('visible'));
+  staggerItems.forEach((el) => el.classList.add('visible'));
+} else {
+  const sectionRevealObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        sectionRevealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.06, rootMargin: '0px 0px -40px 0px' });
+
+  reveals.forEach((el) => sectionRevealObserver.observe(el));
+
+  const cardObserver = new IntersectionObserver((entries) => {
+    let waveIndex = 0;
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.style.transitionDelay = `${Math.min(waveIndex * 80, 240)}ms`;
+        entry.target.classList.add('visible');
+        cardObserver.unobserve(entry.target);
+        waveIndex += 1;
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+  revealCards.forEach((card) => cardObserver.observe(card));
+
+  const staggerObserver = new IntersectionObserver((entries) => {
+    let idx = 0;
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.style.transitionDelay = `${Math.min(idx * 55, 280)}ms`;
+        entry.target.classList.add('visible');
+        staggerObserver.unobserve(entry.target);
+        idx += 1;
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -24px 0px' });
+
+  staggerItems.forEach((item) => staggerObserver.observe(item));
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Sidebar Active Indicator & Scroll Effects                                 */
+/* -------------------------------------------------------------------------- */
 const sections = [...document.querySelectorAll('main section[id]')];
 const navLinks = [...document.querySelectorAll('.sidebar .nav-link')];
-const sectionObserver = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    if (entry.isIntersecting) {
-      navLinks.forEach((link) => link.classList.toggle('active', link.hash === `#${entry.target.id}`));
-    }
+const navIndicator = document.querySelector('.nav-indicator');
+const scrollProgress = document.querySelector('.scroll-progress');
+const halftone = document.querySelector('.halftone');
+const backToTopBtn = document.querySelector('.back-to-top');
+
+function moveNavIndicator(activeLink) {
+  if (!navIndicator || !activeLink) return;
+  const top = activeLink.offsetTop + (activeLink.offsetHeight - 18) / 2;
+  navIndicator.style.transform = `translateY(${top}px)`;
+}
+
+function setActiveSection(id) {
+  let matched = null;
+  navLinks.forEach((link) => {
+    const isActive = link.hash === `#${id}`;
+    link.classList.toggle('active', isActive);
+    if (isActive) matched = link;
   });
-}, { rootMargin: '-35% 0px -55%' });
+  if (matched) moveNavIndicator(matched);
+}
+
+const sectionObserver = new IntersectionObserver((entries) => {
+  if (window.scrollY < 40) {
+    setActiveSection('home');
+    return;
+  }
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) setActiveSection(entry.target.id);
+  });
+}, { rootMargin: '-32% 0px -56%' });
 sections.forEach((section) => sectionObserver.observe(section));
 
-// Scroll progress
-const progress = document.querySelector('.scroll-progress');
-function updateProgress() {
-  const distance = document.documentElement.scrollHeight - innerHeight;
-  progress.style.width = `${distance > 0 ? (scrollY / distance) * 100 : 0}%`;
+function handleScrollUpdate() {
+  const y = window.scrollY;
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  const ratio = maxScroll > 0 ? Math.min(Math.max(y / maxScroll, 0), 1) : 0;
+
+  if (scrollProgress) {
+    scrollProgress.style.transform = `scaleX(${ratio})`;
+  }
+  if (halftone && !prefersReducedMotion && y < window.innerHeight * 1.4) {
+    halftone.style.transform = `translate3d(0, ${y * 0.14}px, 0)`;
+  }
+  if (backToTopBtn) {
+    backToTopBtn.classList.toggle('visible', y > 420);
+  }
+  if (maxScroll > 0 && y >= maxScroll - 40) {
+    setActiveSection('contact');
+  } else if (y < 80) {
+    setActiveSection('home');
+  }
 }
-addEventListener('scroll', updateProgress, { passive: true });
-updateProgress();
 
-// Project filters
-const filterButtons = document.querySelectorAll('.project-filters button');
-const projectCards = document.querySelectorAll('.project-card');
+addEventListener('scroll', handleScrollUpdate, { passive: true });
+addEventListener('resize', () => {
+  const current = document.querySelector('.sidebar .nav-link.active');
+  if (current) moveNavIndicator(current);
+  updateFilterPill();
+});
+handleScrollUpdate();
+setTimeout(() => moveNavIndicator(document.querySelector('.sidebar .nav-link.active')), 80);
+
+if (backToTopBtn) {
+  backToTopBtn.addEventListener('click', () => scrollToTarget(0));
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Project Filters with Sliding Monochrome Pill & Balanced Grid Math         */
+/* -------------------------------------------------------------------------- */
+const filterBar = document.querySelector('.project-filters');
+const filterPill = document.querySelector('.filter-pill');
+const filterButtons = [...document.querySelectorAll('.project-filters button')];
+const projectCards = [...document.querySelectorAll('.project-card')];
 const filterCount = document.querySelector('.filter-count');
-filterButtons.forEach((button) => button.addEventListener('click', () => {
-  const filter = button.dataset.filter;
-  let visible = 0;
-  filterButtons.forEach((item) => item.classList.toggle('active', item === button));
-  projectCards.forEach((card) => {
-    const show = filter === 'all' || card.dataset.categories.split(' ').includes(filter);
-    card.classList.toggle('filtered-out', !show);
-    if (show) visible += 1;
-  });
-  filterCount.textContent = `${String(visible).padStart(2, '0')} ${visible === 1 ? 'project' : 'projects'}`;
-}));
 
-// Local time
+function updateFilterPill() {
+  if (!filterPill || !filterBar) return;
+  const active = filterBar.querySelector('button.active');
+  if (!active) return;
+  filterPill.style.transform = `translateX(${active.offsetLeft}px) scaleX(${active.offsetWidth})`;
+}
+
+function rebalanceGrid() {
+  const visibleCards = projectCards.filter((card) => !card.classList.contains('filtered-out'));
+  projectCards.forEach((card) => card.classList.remove('grid-span-full'));
+
+  // Count non-featured cards in contiguous runs between featured cards; if a run ends odd, span the last card full-width for visual balance.
+  let run = [];
+  const flushRun = () => {
+    if (run.length % 2 === 1) {
+      run[run.length - 1].classList.add('grid-span-full');
+    }
+    run = [];
+  };
+
+  visibleCards.forEach((card) => {
+    if (card.classList.contains('project-featured')) {
+      flushRun();
+    } else {
+      run.push(card);
+    }
+  });
+  flushRun();
+}
+
+filterButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    const filter = button.dataset.filter;
+    let visible = 0;
+
+    filterButtons.forEach((item) => {
+      const active = item === button;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+    updateFilterPill();
+
+    projectCards.forEach((card) => {
+      const categories = (card.dataset.categories || '').split(' ');
+      const show = filter === 'all' || categories.includes(filter);
+      card.classList.toggle('filtered-out', !show);
+      card.classList.remove('filter-entering');
+      if (show) {
+        card.classList.add('visible', 'stage', 'built');
+        card.style.animationDelay = `${Math.min(visible * 45, 220)}ms`;
+        void card.offsetWidth;
+        card.classList.add('filter-entering');
+        visible += 1;
+      }
+    });
+
+    rebalanceGrid();
+    swarm?.ensureVisibleBuilt(projectCards.filter((card) => !card.classList.contains('filtered-out')));
+    filterCount.textContent = `${String(visible).padStart(2, '0')} ${visible === 1 ? 'project' : 'projects'}`;
+  });
+});
+
+rebalanceGrid();
+document.fonts?.ready.then(updateFilterPill);
+setTimeout(updateFilterPill, 100);
+
+/* -------------------------------------------------------------------------- */
+/*  Pointer Effects: Ambient Spotlight, 3D Tilt & Magnetic Controls           */
+/* -------------------------------------------------------------------------- */
+if (isFinePointer && !prefersReducedMotion) {
+  window.addEventListener('mousemove', (e) => {
+    document.body.classList.add('pointer-active');
+    root.style.setProperty('--px', `${e.clientX}px`);
+    root.style.setProperty('--py', `${e.clientY}px`);
+  }, { passive: true });
+
+  // Spotlight cards
+  document.querySelectorAll('.spotlight-card').forEach((card) => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    }, { passive: true });
+  });
+
+  // 3D Micro-Tilt & Specular Sheen on Project Visuals and Portrait
+  document.querySelectorAll('.tilt-surface').forEach((surface) => {
+    surface.addEventListener('mousemove', (e) => {
+      const rect = surface.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      const rotateY = (x - 0.5) * 6;
+      const rotateX = (0.5 - y) * 5;
+      surface.style.transform = `perspective(900px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-4px)`;
+      surface.style.setProperty('--sx', `${(x * 100).toFixed(1)}%`);
+      surface.style.setProperty('--sy', `${(y * 100).toFixed(1)}%`);
+    }, { passive: true });
+
+    surface.addEventListener('mouseleave', () => {
+      surface.style.transform = '';
+    });
+  });
+
+  // Subtle Magnetic Pull on key interactive buttons/links
+  document.querySelectorAll('.magnetic').forEach((el) => {
+    el.addEventListener('mousemove', (e) => {
+      const rect = el.getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
+      const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.16;
+      el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    }, { passive: true });
+
+    el.addEventListener('mouseleave', () => {
+      el.style.transform = '';
+    });
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Project Case Study Modal                                                  */
+/* -------------------------------------------------------------------------- */
+const modal = document.getElementById('project-modal');
+const modalVisual = document.getElementById('modal-visual');
+const modalImg = document.getElementById('modal-img');
+const modalNumber = document.getElementById('modal-number');
+const modalCategory = document.getElementById('modal-category');
+const modalYear = document.getElementById('modal-year');
+const modalTitle = document.getElementById('modal-title');
+const modalSubtitle = document.getElementById('modal-subtitle');
+const modalStatus = document.getElementById('modal-status');
+const modalSummary = document.getElementById('modal-summary');
+const modalHighlights = document.getElementById('modal-highlights');
+const modalStack = document.getElementById('modal-stack');
+const modalLinks = document.getElementById('modal-links');
+const modalScroll = modal.querySelector('.modal-scroll');
+const modalPrev = document.getElementById('modal-prev');
+const modalNext = document.getElementById('modal-next');
+
+let activeProjectIndex = 0;
+let modalReturnFocus = null;
+
+function renderModalProject(index) {
+  activeProjectIndex = (index + PROJECTS.length) % PROJECTS.length;
+  const project = PROJECTS[activeProjectIndex];
+
+  modalNumber.textContent = project.number;
+  modalCategory.textContent = project.category;
+  modalYear.textContent = project.year;
+  modalTitle.textContent = project.title;
+  modalSubtitle.textContent = project.subtitle;
+  modalStatus.textContent = project.status;
+  modalSummary.textContent = project.summary;
+
+  modalVisual.classList.toggle('is-mobile-frame', Boolean(project.mobileFrame));
+  modalVisual.classList.toggle('is-mobile-dark', Boolean(project.mobileDark));
+  modalImg.src = project.image;
+  modalImg.alt = `${project.title} preview screenshot`;
+
+  modalHighlights.textContent = '';
+  project.highlights.forEach((item) => {
+    const li = document.createElement('li');
+    li.textContent = item;
+    modalHighlights.appendChild(li);
+  });
+
+  modalStack.textContent = '';
+  project.stack.forEach((tech) => {
+    const span = document.createElement('span');
+    span.textContent = tech;
+    modalStack.appendChild(span);
+  });
+
+  modalLinks.textContent = '';
+  const buildLink = (className, href, labelText) => {
+    const link = document.createElement('a');
+    link.className = className;
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.append(document.createTextNode(`${labelText} `));
+    const arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '↗';
+    link.append(arrow);
+    return link;
+  };
+  if (project.repoUrl) {
+    modalLinks.appendChild(
+      buildLink(project.liveUrl ? 'modal-cta-secondary' : 'modal-cta-primary', project.repoUrl, 'GitHub Source')
+    );
+  }
+  if (project.liveUrl) {
+    modalLinks.appendChild(buildLink('modal-cta-primary', project.liveUrl, 'Visit Live Site'));
+  }
+
+  modalScroll.scrollTop = 0;
+}
+
+function openProjectModal(projectId) {
+  const index = PROJECTS.findIndex((p) => p.id === projectId);
+  if (index === -1) return;
+  modalReturnFocus = document.activeElement;
+  renderModalProject(index);
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  setScrollLocked(true);
+  requestAnimationFrame(() => modal.querySelector('.modal-close').focus());
+}
+
+function closeProjectModal() {
+  if (!modal.classList.contains('open')) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  setScrollLocked(false);
+  modalReturnFocus?.focus();
+}
+
+document.querySelectorAll('[data-open-modal]').forEach((trigger) => {
+  trigger.addEventListener('click', () => openProjectModal(trigger.dataset.openModal));
+  if (trigger.getAttribute('role') === 'button') {
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openProjectModal(trigger.dataset.openModal);
+      }
+    });
+  }
+});
+
+modal.querySelector('.modal-close').addEventListener('click', closeProjectModal);
+modal.querySelector('.modal-backdrop').addEventListener('click', closeProjectModal);
+modalPrev.addEventListener('click', () => renderModalProject(activeProjectIndex - 1));
+modalNext.addEventListener('click', () => renderModalProject(activeProjectIndex + 1));
+
+/* -------------------------------------------------------------------------- */
+/*  Smooth Animated FAQ Accordion                                             */
+/* -------------------------------------------------------------------------- */
+const faqItems = [...document.querySelectorAll('.faq-item')];
+faqItems.forEach((item) => {
+  const trigger = item.querySelector('.faq-trigger');
+  trigger.addEventListener('click', () => {
+    const opening = !item.classList.contains('open');
+    faqItems.forEach((other) => {
+      other.classList.remove('open');
+      other.querySelector('.faq-trigger').setAttribute('aria-expanded', 'false');
+    });
+    if (opening) {
+      item.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+    }
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/*  Local Time (Asia/Manila PHT)                                              */
+/* -------------------------------------------------------------------------- */
 const localTime = document.querySelector('.local-time');
 function updateLocalTime() {
-  localTime.textContent = `${new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date())} PHT`;
+  if (!localTime) return;
+  localTime.textContent = `${new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).format(new Date())} PHT`;
 }
 updateLocalTime();
 setInterval(updateLocalTime, 30000);
 
-// Copy email
+/* -------------------------------------------------------------------------- */
+/*  Copy Email                                                                */
+/* -------------------------------------------------------------------------- */
 const copyButton = document.querySelector('.copy-email');
-copyButton.addEventListener('click', async () => {
-  const label = copyButton.querySelector('span');
-  try {
-    await navigator.clipboard.writeText(copyButton.dataset.email);
-    label.textContent = 'Email copied';
-  } catch {
-    label.textContent = copyButton.dataset.email;
-  }
-  setTimeout(() => { label.textContent = 'Copy email address'; }, 1800);
-});
+let copyTimer = null;
 
-// Command palette
+async function copyEmailAddress() {
+  const email = copyButton.dataset.email;
+  const label = copyButton.querySelector('span');
+  const icon = copyButton.querySelector('i');
+  try {
+    await navigator.clipboard.writeText(email);
+    label.textContent = 'Email copied';
+    icon.textContent = '✓';
+    copyButton.classList.add('copied');
+  } catch {
+    label.textContent = email;
+  }
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => {
+    label.textContent = 'Copy email address';
+    icon.textContent = '↗';
+    copyButton.classList.remove('copied');
+  }, 2000);
+}
+
+copyButton.addEventListener('click', copyEmailAddress);
+
+/* -------------------------------------------------------------------------- */
+/*  Command Palette with Arrow-Key Navigation                                 */
+/* -------------------------------------------------------------------------- */
 const palette = document.querySelector('.command-palette');
 const paletteInput = palette.querySelector('input');
 const commandItems = [...palette.querySelectorAll('.command-results > *')];
 const commandEmpty = palette.querySelector('.command-empty');
 let previousFocus = null;
+let selectedCommandIndex = 0;
+
+function getVisibleCommands() {
+  return commandItems.filter((item) => !item.hidden);
+}
+
+function updateCommandSelection() {
+  const visible = getVisibleCommands();
+  commandItems.forEach((item) => item.classList.remove('is-selected'));
+  if (!visible.length) return;
+  selectedCommandIndex = (selectedCommandIndex + visible.length) % visible.length;
+  const active = visible[selectedCommandIndex];
+  active.classList.add('is-selected');
+  active.scrollIntoView({ block: 'nearest' });
+}
 
 function openPalette() {
   previousFocus = document.activeElement;
   palette.classList.add('open');
   palette.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
+  setScrollLocked(true);
   paletteInput.value = '';
   commandItems.forEach((item) => { item.hidden = false; });
   commandEmpty.classList.remove('visible');
+  selectedCommandIndex = 0;
+  updateCommandSelection();
   requestAnimationFrame(() => paletteInput.focus());
 }
 
 function closePalette() {
+  if (!palette.classList.contains('open')) return;
   palette.classList.remove('open');
   palette.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
+  setScrollLocked(false);
   previousFocus?.focus();
 }
 
-document.querySelector('.command-open').addEventListener('click', openPalette);
+document.querySelector('.command-open')?.addEventListener('click', openPalette);
+document.querySelector('.mobile-cmd-btn')?.addEventListener('click', openPalette);
 palette.querySelector('.command-close').addEventListener('click', closePalette);
 palette.querySelector('.command-backdrop').addEventListener('click', closePalette);
+
 paletteInput.addEventListener('input', () => {
   const query = paletteInput.value.toLowerCase().trim();
   let matches = 0;
@@ -147,22 +1387,89 @@ paletteInput.addEventListener('input', () => {
     if (match) matches += 1;
   });
   commandEmpty.classList.toggle('visible', matches === 0);
+  selectedCommandIndex = 0;
+  updateCommandSelection();
 });
+
 palette.querySelectorAll('a').forEach((link) => link.addEventListener('click', closePalette));
-palette.querySelector('[data-command="theme"]').addEventListener('click', () => {
-  themeButtons[0].click();
+palette.querySelector('[data-command="theme"]')?.addEventListener('click', (event) => {
   closePalette();
+  toggleTheme(event);
 });
+palette.querySelector('[data-command="rebuild"]')?.addEventListener('click', () => {
+  closePalette();
+  setTimeout(() => swarm?.rebuild(), 120);
+});
+palette.querySelector('[data-command="copy-email"]')?.addEventListener('click', () => {
+  closePalette();
+  copyEmailAddress();
+});
+palette.querySelectorAll('[data-command="project"]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const projectId = btn.dataset.projectId;
+    closePalette();
+    setTimeout(() => openProjectModal(projectId), 80);
+  });
+});
+
+/* Global Keyboard Shortcuts */
 document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
+    if (modal.classList.contains('open')) closeProjectModal();
     palette.classList.contains('open') ? closePalette() : openPalette();
-  } else if (event.key === 'Escape' && palette.classList.contains('open')) {
-    closePalette();
+    return;
+  }
+
+  if (palette.classList.contains('open')) {
+    if (event.key === 'Escape') {
+      closePalette();
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      selectedCommandIndex += 1;
+      updateCommandSelection();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      selectedCommandIndex -= 1;
+      updateCommandSelection();
+    } else if (event.key === 'Enter') {
+      const visible = getVisibleCommands();
+      if (visible[selectedCommandIndex]) {
+        event.preventDefault();
+        visible[selectedCommandIndex].click();
+      }
+    }
+    return;
+  }
+
+  if (modal.classList.contains('open')) {
+    if (event.key === 'Escape') {
+      closeProjectModal();
+    } else if (event.key === 'ArrowRight') {
+      renderModalProject(activeProjectIndex + 1);
+    } else if (event.key === 'ArrowLeft') {
+      renderModalProject(activeProjectIndex - 1);
+    }
+    return;
+  }
+
+  if (event.key === 'Escape' && mobileMenu.classList.contains('open')) {
+    closeMenu();
+    return;
+  }
+
+  if (
+    !event.ctrlKey && !event.metaKey && !event.altKey &&
+    event.key.toLowerCase() === 'r' &&
+    !(event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))
+  ) {
+    swarm?.rebuild();
   }
 });
 
-// Booking inquiry form — validates locally, then submits to the email endpoint.
+/* -------------------------------------------------------------------------- */
+/*  Booking Inquiry Form                                                      */
+/* -------------------------------------------------------------------------- */
 const bookingForm = document.querySelector('.booking-form');
 const bookingStatus = bookingForm.querySelector('.form-status');
 const bookingSubmit = bookingForm.querySelector('button[type="submit"]');

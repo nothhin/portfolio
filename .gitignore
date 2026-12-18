@@ -7,3 +7,5 @@
 .resume-qa*/
 .resume-pdf-qa/
 .env*
+.agents/
+.codex/

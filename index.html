@@ -3,36 +3,102 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Welmar — designer and developer building thoughtful digital experiences.">
-  <title>Welmar — Designer & Developer</title>
+  <meta name="description" content="Welmar Batoto is a full-stack developer and designer in the Philippines building web applications, e-commerce platforms, university systems, and mobile apps.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://welmar-portfolio.vercel.app/">
+  <meta property="og:title" content="Welmar Batoto | Full-Stack Developer &amp; Designer">
+  <meta property="og:description" content="Selected full-stack systems including InternTrack, SaverVet Distribution, SnowAZ Staycation, SnowAZ Car Rental, and AbangBus.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://welmar-portfolio.vercel.app/">
+  <meta property="og:site_name" content="Welmar Batoto">
+  <meta property="og:image" content="https://welmar-portfolio.vercel.app/assets/projects/interntrack.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Welmar Batoto | Full-Stack Developer &amp; Designer">
+  <meta name="twitter:description" content="Full-stack web, e-commerce, university OJT, booking, and mobile software built by Welmar Batoto.">
+  <meta name="twitter:image" content="https://welmar-portfolio.vercel.app/assets/projects/interntrack.png">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Welmar Batoto | Full-Stack Developer &amp; Designer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0a0a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='monospace' font-size='26' font-weight='600'%3EW+%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.min.css">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": "https://welmar-portfolio.vercel.app/#person",
+        "name": "Welmar V. Batoto",
+        "alternateName": "Welmar",
+        "jobTitle": "Full-Stack Developer & Designer",
+        "url": "https://welmar-portfolio.vercel.app/",
+        "email": "mailto:welmarbatoto@gmail.com",
+        "telephone": "+639302374431",
+        "address": {
+          "@type": "PostalAddress",
+          "addressCountry": "PH"
+        },
+        "sameAs": [
+          "https://github.com/Welmar6627",
+          "https://github.com/nothhin",
+          "https://www.linkedin.com/in/welmar-batoto-6a5824413/",
+          "https://web.facebook.com/welmarbatoto2006"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://welmar-portfolio.vercel.app/#website",
+        "url": "https://welmar-portfolio.vercel.app/",
+        "name": "Welmar Batoto Portfolio",
+        "author": { "@id": "https://welmar-portfolio.vercel.app/#person" }
+      }
+    ]
+  }
+  </script>
   <script>
     (() => {
       const saved = localStorage.getItem('portfolio-theme');
       if (saved === 'dark' || (!saved && matchMedia('(prefers-color-scheme: dark)').matches)) {
         document.documentElement.dataset.theme = 'dark';
       }
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('js');
+        setTimeout(() => {
+          if (!window.__swarmBooted) document.documentElement.classList.remove('js');
+        }, 1600);
+      }
     })();
   </script>
+  <noscript>
+    <style>
+      .line-inner, .hero-stagger, .reveal, .reveal-card, .stagger-item { opacity: 1 !important; transform: none !important; filter: none !important; }
+      .eyebrow-line { transform: scaleX(1) !important; }
+    </style>
+  </noscript>
 </head>
 <body>
+  <canvas id="swarm" aria-hidden="true"></canvas>
   <div class="scroll-progress" aria-hidden="true"></div>
+  <div class="ambient-spotlight" aria-hidden="true"></div>
+
   <a class="skip-link" href="#main">Skip to content</a>
 
   <aside class="sidebar" aria-label="Primary navigation">
-    <a class="brand" href="#home" aria-label="Welmar, home">W<span>+</span></a>
+    <a class="brand magnetic" href="#home" aria-label="Welmar, home">W<span>+</span></a>
     <nav>
-      <p class="nav-label">INDEX / 2026</p>
-      <a class="nav-link active" href="#home"><span>01</span> Home</a>
-      <a class="nav-link" href="#work"><span>02</span> Work</a>
-      <a class="nav-link" href="#about"><span>03</span> About</a>
-      <a class="nav-link" href="#experience"><span>04</span> Experience</a>
-      <a class="nav-link" href="#notes"><span>05</span> Notes</a>
-      <a class="nav-link" href="#contact"><span>06</span> Contact</a>
+      <p class="nav-label">Index / 2026</p>
+      <div class="nav-list">
+        <span class="nav-indicator" aria-hidden="true"></span>
+        <a class="nav-link active" href="#home"><span>01</span> Home</a>
+        <a class="nav-link" href="#work"><span>02</span> Work</a>
+        <a class="nav-link" href="#about"><span>03</span> About</a>
+        <a class="nav-link" href="#experience"><span>04</span> Experience</a>
+        <a class="nav-link" href="#notes"><span>05</span> Notes</a>
+        <a class="nav-link" href="#contact"><span>06</span> Contact</a>
+      </div>
     </nav>
     <div class="sidebar-bottom">
       <div class="availability"><i></i> Available for work</div>
@@ -41,15 +107,20 @@
         <span class="theme-label">Theme</span>
       </button>
       <button class="command-open" type="button" aria-label="Open quick navigation"><span>⌘</span> Quick nav <kbd>K</kbd></button>
+      <button class="rebuild-btn" type="button" title="Tear the page down and let the cursor swarm rebuild it"><span>↻</span> Rebuild <kbd>R</kbd></button>
       <p>Based in the Philippines<br><a class="phone-link" href="tel:+639302374431">0930 237 4431</a></p>
     </div>
   </aside>
 
   <header class="mobile-header">
     <a class="brand" href="#home">W<span>+</span></a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu">
-      <span>Menu</span><i></i><i></i>
-    </button>
+    <div class="mobile-header-actions">
+      <button class="mobile-rebuild-btn" type="button" aria-label="Replay cursor swarm animation" title="Replay cursor swarm build">↻</button>
+      <button class="mobile-cmd-btn" type="button" aria-label="Open quick navigation">⌘K</button>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu">
+        <span>Menu</span><i></i><i></i>
+      </button>
+    </div>
   </header>
 
   <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
@@ -65,283 +136,377 @@
   </div>
 
   <main id="main">
-    <section class="hero reveal" id="home">
+    <section class="hero" id="home">
       <div class="halftone" aria-hidden="true"></div>
-      <p class="eyebrow"><span>HELLO, I'M WELMAR</span> <span class="eyebrow-line"></span> PORTFOLIO / 2026</p>
-      <h1>designer,<br><span>developer.</span></h1>
+      <p class="eyebrow" data-b="t">
+        <span class="eyebrow-tag">Hello, I’m Welmar</span>
+        <span class="eyebrow-line"></span>
+        <span>Portfolio / 2026</span>
+      </p>
+      <h1 class="hero-title" data-b="h">designer,<br><span class="accent-word">developer.</span></h1>
       <div class="hero-bottom">
-        <p>I’m Welmar—a creative developer focused on clear ideas, thoughtful interactions, and websites that feel as good as they look.</p>
-        <div class="hero-actions">
-          <a class="arrow-link" href="#work">See selected work <span>↘</span></a>
-          <a class="arrow-link" href="assets/Welmar-Batoto-Resume.pdf" target="_blank">View resume <span>↗</span></a>
+        <p data-b="t">I design and ship full-stack web, mobile, and business software from first sketch to production.</p>
+        <div class="hero-actions" data-b="box">
+          <a class="arrow-link magnetic" href="#work">See selected work <span aria-hidden="true">↘</span></a>
+          <a class="arrow-link magnetic" href="assets/Welmar-Batoto-Resume.pdf" target="_blank" rel="noopener noreferrer">View resume <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <div class="hero-stats" aria-label="Professional summary">
-        <div><strong>09</strong><span>Selected systems</span></div>
-        <div><strong>04</strong><span>Platforms explored</span></div>
-        <div><strong>2026</strong><span>Currently building</span></div>
+      <div class="hero-stats" aria-label="Portfolio summary">
+        <div data-b="box"><strong data-count="7" data-pad="2">07</strong><span>Selected systems</span></div>
+        <div data-b="box"><strong data-count="4" data-pad="2">04</strong><span>Core stacks</span></div>
+        <div data-b="box"><strong>2026</strong><span>Currently building</span></div>
       </div>
     </section>
 
-    <section class="section reveal" id="work">
-      <header class="section-heading">
-        <p>01 — SELECTED WORK</p>
-        <span>PUBLIC &amp; CLIENT BUILDS</span>
+    <div class="tech-marquee" aria-label="Core technologies">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span>Laravel 12</span><i>·</i>
+          <span>Next.js</span><i>·</i>
+          <span>React &amp; TypeScript</span><i>·</i>
+          <span>Inertia.js</span><i>·</i>
+          <span>Supabase</span><i>·</i>
+          <span>PostgreSQL &amp; MySQL</span><i>·</i>
+          <span>Tailwind CSS</span><i>·</i>
+          <span>React Native &amp; Expo</span><i>·</i>
+          <span>Cloudflare Workers</span><i>·</i>
+          <span>C# &amp; .NET</span><i>·</i>
+          <span>Hostinger &amp; Vercel</span><i>·</i>
+        </div>
+        <div class="marquee-group" aria-hidden="true">
+          <span>Laravel 12</span><i>·</i>
+          <span>Next.js</span><i>·</i>
+          <span>React &amp; TypeScript</span><i>·</i>
+          <span>Inertia.js</span><i>·</i>
+          <span>Supabase</span><i>·</i>
+          <span>PostgreSQL &amp; MySQL</span><i>·</i>
+          <span>Tailwind CSS</span><i>·</i>
+          <span>React Native &amp; Expo</span><i>·</i>
+          <span>Cloudflare Workers</span><i>·</i>
+          <span>C# &amp; .NET</span><i>·</i>
+          <span>Hostinger &amp; Vercel</span><i>·</i>
+        </div>
+      </div>
+    </div>
+
+    <section class="section" id="work">
+      <header class="section-heading" data-b="t">
+        <p>01 / Selected work</p>
+        <span>Production &amp; client systems</span>
       </header>
-      <div class="project-filters" aria-label="Filter projects">
-        <button class="active" data-filter="all" type="button">All</button>
-        <button data-filter="web" type="button">Web</button>
-        <button data-filter="mobile" type="button">Mobile</button>
-        <button data-filter="ai" type="button">AI</button>
-        <button data-filter="software" type="button">Software</button>
-        <span class="filter-count" aria-live="polite">09 projects</span>
+      <div class="project-filters" role="tablist" aria-label="Filter projects" data-b="box">
+        <span class="filter-pill" aria-hidden="true"></span>
+        <button class="active" data-filter="all" type="button" role="tab" aria-selected="true">All</button>
+        <button data-filter="client" type="button" role="tab" aria-selected="false">Client</button>
+        <button data-filter="web" type="button" role="tab" aria-selected="false">Web</button>
+        <button data-filter="mobile" type="button" role="tab" aria-selected="false">Mobile</button>
+        <button data-filter="software" type="button" role="tab" aria-selected="false">Software</button>
+        <span class="filter-count" aria-live="polite">07 projects</span>
       </div>
+
       <div class="project-grid">
-        <a class="project-card project-featured" data-categories="mobile" href="https://github.com/Welmar6627/abangbus" target="_blank" rel="noreferrer">
-          <div class="project-visual project-screenshot mobile-app-preview">
-            <img src="assets/projects/abangbus.png" alt="AbangBus mobile guest dashboard with live fleet map">
-            <span class="project-status project-status-dev"><i aria-hidden="true"></i>Under development</span>
-            <span class="project-preview-label">APP / GUEST DASHBOARD</span>
+        <!-- 01: InternTrack -->
+        <article class="project-card project-featured spotlight-card" data-b="box" data-project="interntrack" data-categories="web client">
+          <div class="project-visual project-screenshot tilt-surface" data-open-modal="interntrack" role="button" tabindex="0" aria-label="Inspect InternTrack case study">
+            <img src="assets/projects/interntrack.png" width="2160" height="1350" alt="InternTrack coordinator dashboard for Southern Leyte State University" loading="eager">
+            <div class="visual-sheen" aria-hidden="true"></div>
+            <span class="project-status project-status-live"><i aria-hidden="true"></i>Live in production</span>
+            <span class="project-preview-label">Live / SLSU OJT System</span>
           </div>
           <div class="project-info">
-            <div><span class="project-number">01</span><h2>AbangBus</h2></div>
-            <p>Mobile transit tracking application</p>
-            <span class="project-arrow">↗</span>
+            <div><span class="project-number">01</span><h2>InternTrack</h2></div>
+            <p>University OJT &amp; internship management platform</p>
+            <div class="project-card-actions">
+              <button class="card-action-btn" type="button" data-open-modal="interntrack">Details</button>
+              <a class="card-action-link" href="https://ojtfcis.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit InternTrack live site">Live <span aria-hidden="true">↗</span></a>
+            </div>
           </div>
-          <div class="project-details"><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/expo/expo-original.svg" alt="">Expo</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg" alt="">React Native</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/supabase/supabase-original.svg" alt="">Supabase</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/oauth/oauth-original.svg" alt="">OAuth</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" alt="">PostGIS</span><time>2026</time></div>
-          <p class="project-summary">A role-based bus tracking app for the Ormoc–Sogod route. Drivers publish live GPS updates while passengers browse active buses, routes, ETAs, and favorite stops.</p>
-        </a>
+          <div class="project-details">
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/laravel/laravel-original.svg" width="13" height="13" alt="">Laravel 12</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg" width="13" height="13" alt="">React</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" width="13" height="13" alt="">TypeScript</span>
+            <span><img class="icon-invert" src="https://cdn.simpleicons.org/inertia" width="13" height="13" alt="">Inertia.js</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg" width="13" height="13" alt="">Tailwind</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" width="13" height="13" alt="">PostgreSQL</span>
+            <span><img class="icon-invert" src="https://cdn.simpleicons.org/hostinger" width="13" height="13" alt="">Hostinger</span>
+            <time>2026</time>
+          </div>
+          <p class="project-summary">Internship management platform for Southern Leyte State University covering student applications, partner company slot capacity, transactional deployments, versioned PDF endorsement documents, DTR and daily journals, mobile PDF scanning, and audit logs.</p>
+        </article>
 
-        <a class="project-card" data-categories="web" href="https://gcsu-boarding-house-frontend.vercel.app/" target="_blank" rel="noreferrer">
-          <div class="project-visual project-screenshot">
-            <img src="assets/projects/boarding-house.png" alt="GCSU Boarding House Management live sign-in page">
-            <span class="project-preview-label">LIVE / MANAGEMENT CONSOLE</span>
+        <!-- 02: SaverVet Distribution -->
+        <article class="project-card project-featured spotlight-card" data-b="box" data-project="savervet" data-categories="web client">
+          <div class="project-visual project-screenshot tilt-surface" data-open-modal="savervet" role="button" tabindex="0" aria-label="Inspect SaverVet Distribution case study">
+            <img src="assets/projects/savervet-distribution.png" width="1280" height="720" alt="SaverVet Distribution hybrid B2C and B2B veterinary storefront" loading="eager">
+            <div class="visual-sheen" aria-hidden="true"></div>
+            <span class="project-status project-status-live"><i aria-hidden="true"></i>Live client storefront</span>
+            <span class="project-preview-label">Client / B2B &amp; B2C Shop</span>
           </div>
           <div class="project-info">
-            <div><span class="project-number">02</span><h2>Boarding House Management</h2></div>
-            <p>Full-stack operations dashboard</p>
-            <span class="project-arrow">↗</span>
+            <div><span class="project-number">02</span><h2>SaverVet Distribution</h2></div>
+            <p>Hybrid B2C &amp; B2B veterinary supply storefront</p>
+            <div class="project-card-actions">
+              <button class="card-action-btn" type="button" data-open-modal="savervet">Details</button>
+              <a class="card-action-link" href="https://savervet.ph/" target="_blank" rel="noopener noreferrer" aria-label="Visit SaverVet Distribution live site">Live <span aria-hidden="true">↗</span></a>
+            </div>
           </div>
-          <div class="project-details"><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg" alt="">React</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/express/express-original.svg" alt="">Express</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/supabase/supabase-original.svg" alt="">Supabase</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/oauth/oauth-original.svg" alt="">OAuth</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vercel/vercel-original.svg" alt="">Vercel</span><span><img src="https://northflank.com/favicon.ico" alt="">Northflank</span><time>2026</time></div>
-          <p class="project-summary">A management platform for tenants, rooms, leases, utility billing, payments, printable invoices, occupancy reporting, and role-based administration.</p>
-        </a>
+          <div class="project-details">
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/laravel/laravel-original.svg" width="13" height="13" alt="">Laravel 12</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg" width="13" height="13" alt="">React 19</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" width="13" height="13" alt="">TypeScript</span>
+            <span><img class="icon-invert" src="https://cdn.simpleicons.org/inertia" width="13" height="13" alt="">Inertia.js</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg" width="13" height="13" alt="">Tailwind</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original.svg" width="13" height="13" alt="">MySQL</span>
+            <span><img class="icon-invert" src="https://cdn.simpleicons.org/hostinger" width="13" height="13" alt="">Hostinger</span>
+            <time>2026</time>
+          </div>
+          <p class="project-summary">Live retail catalog and verified veterinary clinic ordering portal in Butuan City with wholesale price tiers, credit limits, Net 15/30 terms, one-click reorder, VAT-compliant PDF invoices and SOAs, and a full staff and admin backoffice.</p>
+        </article>
 
-        <a class="project-card" data-categories="web" href="https://apartment-bills-ochre.vercel.app" target="_blank" rel="noreferrer">
-          <div class="project-visual project-screenshot">
-            <img src="assets/projects/apartment-bills.png" alt="Apartment Bills tenant portal">
-            <span class="project-preview-label">LIVE / TENANT PORTAL</span>
+        <!-- 03: SnowAZ Staycation -->
+        <article class="project-card spotlight-card" data-b="box" data-project="snowaz-staycation" data-categories="web client">
+          <div class="project-visual project-screenshot tilt-surface" data-open-modal="snowaz-staycation" role="button" tabindex="0" aria-label="Inspect SnowAZ Staycation case study">
+            <img src="assets/projects/snowaz-staycation.png" width="1265" height="712" alt="SnowAZ Staycation live reservation website" loading="lazy">
+            <div class="visual-sheen" aria-hidden="true"></div>
+            <span class="project-preview-label">Client / Live Reservations</span>
           </div>
           <div class="project-info">
-            <div><span class="project-number">03</span><h2>Apartment Bills</h2></div>
-            <p>Shared billing and payment tracker</p>
-            <span class="project-arrow">↗</span>
-          </div>
-          <div class="project-details"><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg" alt="">Next.js</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" alt="">TypeScript</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" alt="">Postgres</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vercel/vercel-original.svg" alt="">Vercel</span><time>2026</time></div>
-          <p class="project-summary">A responsive system for creating shared bills, managing tenants, submitting GCash proof, reviewing payments, and tracking who has paid.</p>
-        </a>
-
-        <a class="project-card" data-categories="web ai" href="https://voix-transcriber.onrender.com/" target="_blank" rel="noreferrer">
-          <div class="project-visual project-screenshot">
-            <img src="assets/projects/voix-transcriber.png" alt="VOIX Transcriber live audio transcription application">
-            <span class="project-preview-label">LIVE / TRANSCRIPTION APP</span>
-          </div>
-          <div class="project-info">
-            <div><span class="project-number">04</span><h2>VOIX Transcriber</h2></div>
-            <p>AI-powered audio transcription</p>
-            <span class="project-arrow">↗</span>
-          </div>
-          <div class="project-details"><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg" alt="">Python</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flask/flask-original.svg" alt="">Flask</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/pytorch/pytorch-original.svg" alt="">Groq Whisper</span><span><img src="https://cdn.simpleicons.org/render" alt="">Render</span><time>2026</time></div>
-          <p class="project-summary">A private transcription tool supporting five audio formats, automatic language detection, long-file chunking, and TXT or PDF export.</p>
-        </a>
-
-        <a class="project-card" data-categories="software" href="https://github.com/Welmar6627/Code-Project" target="_blank" rel="noreferrer">
-          <div class="project-visual project-screenshot">
-            <img src="assets/projects/voting-system.png" alt="C sharp Voting System GitHub project page">
-            <span class="project-status project-status-dev"><i aria-hidden="true"></i>Under development</span>
-            <span class="project-preview-label">SOURCE / GITHUB</span>
-          </div>
-          <div class="project-info">
-            <div><span class="project-number">05</span><h2>Voting System</h2></div>
-            <p>Console election management program</p>
-            <span class="project-arrow">↗</span>
-          </div>
-          <div class="project-details"><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/csharp/csharp-original.svg" alt="">C#</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/dot-net/dot-net-original.svg" alt="">.NET</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows11/windows11-original.svg" alt="">Console</span><time>2025</time></div>
-          <p class="project-summary">A role-based voting system with voter registration, candidate management across seven positions, ballot casting, and vote review.</p>
-        </a>
-
-        <a class="project-card project-featured casa-card" data-categories="web" href="https://casa-marga-inn-panglao.netlify.app/" target="_blank" rel="noreferrer">
-          <div class="project-visual project-screenshot">
-            <img src="assets/projects/casa-marga.png" alt="Casa Marga Inn homepage in Panglao, Bohol">
-            <span class="project-preview-label">LIVE / CASA MARGA INN</span>
-          </div>
-          <div class="project-info">
-            <div><span class="project-number">06</span><h2>Casa Marga Inn</h2></div>
-            <p>Hospitality and room-discovery website</p>
-            <span class="project-arrow">↗</span>
-          </div>
-          <div class="project-details"><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg" alt="">Next.js</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg" alt="">Responsive UI</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/netlify/netlify-original.svg" alt="">Netlify</span><time>2026</time></div>
-          <p class="project-summary">A complete property website for a boutique inn in Panglao, featuring room options, availability inputs, an image gallery, nearby destinations, guest ratings, facilities, FAQs, and house rules.</p>
-        </a>
-
-        <a class="project-card project-featured" data-categories="web" href="https://uncleworks-kitchen.allankey444.workers.dev/" target="_blank" rel="noreferrer">
-          <div class="project-visual project-screenshot mobile-app-preview uncle-mobile-preview">
-            <img src="assets/projects/uncleworks-kitchen.png" alt="UncleWorks Kitchen mobile ordering homepage">
-            <span class="project-preview-label">LIVE / FOOD ORDERING</span>
-          </div>
-          <div class="project-info">
-            <div><span class="project-number">07</span><h2>UncleWorks Kitchen</h2></div>
-            <p>Mobile-first ordering and kitchen management</p>
-            <span class="project-arrow">↗</span>
-          </div>
-          <div class="project-details"><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg" alt="">Next.js</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg" alt="">Ordering UI</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cloudflareworkers/cloudflareworkers-original.svg" alt="">Cloudflare Workers</span><time>2026</time></div>
-          <p class="project-summary">A mobile-first food ordering experience with menu discovery, search, cart, orders, customer accounts, and cash-on-delivery within the Catarman delivery area.</p>
-        </a>
-
-        <a class="project-card project-featured" data-categories="web" href="https://snowaz-staycation.vercel.app/#availability" target="_blank" rel="noreferrer">
-          <div class="project-visual project-screenshot">
-            <img src="assets/projects/snowaz-staycation.png" alt="SnowAZ Staycation live reservation website">
-            <span class="project-preview-label">CLIENT / LIVE RESERVATIONS</span>
-          </div>
-          <div class="project-info">
-            <div><span class="project-number">08</span><h2>SnowAZ Staycation</h2></div>
+            <div><span class="project-number">03</span><h2>SnowAZ Staycation</h2></div>
             <p>Direct-booking and property operations system</p>
-            <span class="project-arrow">↗</span>
+            <div class="project-card-actions">
+              <button class="card-action-btn" type="button" data-open-modal="snowaz-staycation">Details</button>
+              <a class="card-action-link" href="https://snowaz-staycation.vercel.app/#availability" target="_blank" rel="noopener noreferrer" aria-label="Visit SnowAZ Staycation live site">Live <span aria-hidden="true">↗</span></a>
+            </div>
           </div>
-          <div class="project-details"><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg" alt="">Next.js</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" alt="">TypeScript</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/supabase/supabase-original.svg" alt="">Supabase</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vercel/vercel-original.svg" alt="">Vercel</span><time>2026</time></div>
-          <p class="project-summary">A client reservation platform with live availability, guided booking, automated pricing, deposit tracking, guest self-service, admin operations, parking fees, and booking lifecycle notifications.</p>
-        </a>
+          <div class="project-details">
+            <span><img class="icon-invert" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg" width="13" height="13" alt="">Next.js</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" width="13" height="13" alt="">TypeScript</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/supabase/supabase-original.svg" width="13" height="13" alt="">Supabase</span>
+            <span><img class="icon-invert" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vercel/vercel-original.svg" width="13" height="13" alt="">Vercel</span>
+            <time>2026</time>
+          </div>
+          <p class="project-summary">Client reservation platform with live availability, guided booking, automated pricing, deposit tracking, guest self-service, admin operations, parking fees, and booking lifecycle notifications.</p>
+        </article>
 
-        <a class="project-card project-featured" data-categories="web" href="https://snowaz-car-rental.vercel.app/" target="_blank" rel="noreferrer">
-          <div class="project-visual project-screenshot">
-            <img src="assets/projects/snowaz-car-rental.png" alt="SnowAZ Car Rental live booking website">
-            <span class="project-preview-label">CLIENT / LIVE CAR RENTAL</span>
+        <!-- 04: SnowAZ Car Rental -->
+        <article class="project-card spotlight-card" data-b="box" data-project="snowaz-car-rental" data-categories="web client">
+          <div class="project-visual project-screenshot tilt-surface" data-open-modal="snowaz-car-rental" role="button" tabindex="0" aria-label="Inspect SnowAZ Car Rental case study">
+            <img src="assets/projects/snowaz-car-rental.png" width="1265" height="712" alt="SnowAZ Car Rental live booking website" loading="lazy">
+            <div class="visual-sheen" aria-hidden="true"></div>
+            <span class="project-preview-label">Client / Car Rental</span>
           </div>
           <div class="project-info">
-            <div><span class="project-number">09</span><h2>SnowAZ Car Rental</h2></div>
+            <div><span class="project-number">04</span><h2>SnowAZ Car Rental</h2></div>
             <p>Vehicle booking and rental operations system</p>
-            <span class="project-arrow">↗</span>
+            <div class="project-card-actions">
+              <button class="card-action-btn" type="button" data-open-modal="snowaz-car-rental">Details</button>
+              <a class="card-action-link" href="https://snowaz-car-rental.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Visit SnowAZ Car Rental live site">Live <span aria-hidden="true">↗</span></a>
+            </div>
           </div>
-          <div class="project-details"><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg" alt="">Next.js</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" alt="">TypeScript</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/supabase/supabase-original.svg" alt="">Supabase</span><span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vercel/vercel-original.svg" alt="">Vercel</span><time>2026</time></div>
-          <p class="project-summary">A client rental platform with fleet availability, instant estimates, guided booking, delivery-zone mapping, downpayments, extra-hour pricing, customer booking lookup, and a mobile admin review workflow.</p>
-        </a>
+          <div class="project-details">
+            <span><img class="icon-invert" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg" width="13" height="13" alt="">Next.js</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" width="13" height="13" alt="">TypeScript</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/supabase/supabase-original.svg" width="13" height="13" alt="">Supabase</span>
+            <span><img class="icon-invert" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vercel/vercel-original.svg" width="13" height="13" alt="">Vercel</span>
+            <time>2026</time>
+          </div>
+          <p class="project-summary">Client rental platform with fleet availability, instant estimates, guided booking, delivery-zone mapping, downpayments, extra-hour pricing, customer booking lookup, and a mobile admin review workflow.</p>
+        </article>
+
+        <!-- 05: AbangBus -->
+        <article class="project-card project-featured spotlight-card" data-b="box" data-project="abangbus" data-categories="mobile">
+          <div class="project-visual project-screenshot mobile-app-preview tilt-surface" data-open-modal="abangbus" role="button" tabindex="0" aria-label="Inspect AbangBus case study">
+            <img src="assets/projects/abangbus.png" width="390" height="800" alt="AbangBus mobile guest dashboard with live fleet map" loading="lazy">
+            <div class="visual-sheen" aria-hidden="true"></div>
+            <span class="project-status project-status-dev"><i aria-hidden="true"></i>Under development</span>
+            <span class="project-preview-label">App / Guest Dashboard</span>
+          </div>
+          <div class="project-info">
+            <div><span class="project-number">05</span><h2>AbangBus</h2></div>
+            <p>Mobile transit tracking application</p>
+            <div class="project-card-actions">
+              <button class="card-action-btn" type="button" data-open-modal="abangbus">Details</button>
+              <a class="card-action-link" href="https://github.com/Welmar6627/abangbus" target="_blank" rel="noopener noreferrer" aria-label="View AbangBus on GitHub">Repo <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="project-details">
+            <span><img class="icon-invert" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/expo/expo-original.svg" width="13" height="13" alt="">Expo</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg" width="13" height="13" alt="">React Native</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/supabase/supabase-original.svg" width="13" height="13" alt="">Supabase</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/oauth/oauth-original.svg" width="13" height="13" alt="">OAuth</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" width="13" height="13" alt="">PostGIS</span>
+            <time>2026</time>
+          </div>
+          <p class="project-summary">Role-based bus tracking app for the Ormoc–Sogod route. Drivers publish live GPS updates while passengers browse active buses, routes, ETAs, and favorite stops.</p>
+        </article>
+
+        <!-- 06: UncleWorks Kitchen -->
+        <article class="project-card spotlight-card" data-b="box" data-project="uncleworks-kitchen" data-categories="web client">
+          <div class="project-visual project-screenshot mobile-app-preview uncle-mobile-preview tilt-surface" data-open-modal="uncleworks-kitchen" role="button" tabindex="0" aria-label="Inspect UncleWorks Kitchen case study">
+            <img src="assets/projects/uncleworks-kitchen.png" width="375" height="769" alt="UncleWorks Kitchen mobile ordering homepage" loading="lazy">
+            <div class="visual-sheen" aria-hidden="true"></div>
+            <span class="project-preview-label">Live / Food Ordering</span>
+          </div>
+          <div class="project-info">
+            <div><span class="project-number">06</span><h2>UncleWorks Kitchen</h2></div>
+            <p>Mobile-first ordering and kitchen management</p>
+            <div class="project-card-actions">
+              <button class="card-action-btn" type="button" data-open-modal="uncleworks-kitchen">Details</button>
+              <a class="card-action-link" href="https://uncleworks-kitchen.allankey444.workers.dev/" target="_blank" rel="noopener noreferrer" aria-label="Visit UncleWorks Kitchen live site">Live <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="project-details">
+            <span><img class="icon-invert" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg" width="13" height="13" alt="">Next.js</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg" width="13" height="13" alt="">Ordering UI</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cloudflareworkers/cloudflareworkers-original.svg" width="13" height="13" alt="">Cloudflare Workers</span>
+            <time>2026</time>
+          </div>
+          <p class="project-summary">Mobile-first food ordering system with menu search, cart, order tracking, customer accounts, and cash-on-delivery across Catarman.</p>
+        </article>
+
+        <!-- 07: Voting System -->
+        <article class="project-card spotlight-card" data-b="box" data-project="voting-system" data-categories="software">
+          <div class="project-visual project-screenshot tilt-surface" data-open-modal="voting-system" role="button" tabindex="0" aria-label="Inspect Voting System case study">
+            <img src="assets/projects/voting-system.png" width="1265" height="712" alt="C sharp Voting System GitHub project page" loading="lazy">
+            <div class="visual-sheen" aria-hidden="true"></div>
+            <span class="project-status project-status-dev"><i aria-hidden="true"></i>Under development</span>
+            <span class="project-preview-label">Source / GitHub</span>
+          </div>
+          <div class="project-info">
+            <div><span class="project-number">07</span><h2>Voting System</h2></div>
+            <p>Console election management program</p>
+            <div class="project-card-actions">
+              <button class="card-action-btn" type="button" data-open-modal="voting-system">Details</button>
+              <a class="card-action-link" href="https://github.com/Welmar6627/Code-Project" target="_blank" rel="noopener noreferrer" aria-label="View Voting System on GitHub">Repo <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="project-details">
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/csharp/csharp-original.svg" width="13" height="13" alt="">C#</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/dot-net/dot-net-original.svg" width="13" height="13" alt="">.NET</span>
+            <span><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/windows11/windows11-original.svg" width="13" height="13" alt="">Console</span>
+            <time>2025</time>
+          </div>
+          <p class="project-summary">Role-based voting system with voter registration, candidate management across seven positions, ballot casting, and vote review.</p>
+        </article>
       </div>
     </section>
 
-    <section class="section about reveal" id="about">
-      <header class="section-heading">
-        <p>02 — ABOUT</p>
-        <span>A LITTLE CONTEXT</span>
+    <section class="section about" id="about">
+      <header class="section-heading" data-b="t">
+        <p>02 / About</p>
+        <span>A little context</span>
       </header>
       <div class="about-grid">
-        <div class="portrait">
-          <img src="https://avatars.githubusercontent.com/u/171877686?v=4" alt="Welmar">
-          <span class="portrait-caption">WELMAR / DEVELOPER</span>
+        <div class="portrait tilt-surface" data-b="img">
+          <img src="https://avatars.githubusercontent.com/u/171877686?v=4" width="460" height="460" alt="Welmar Batoto" loading="lazy">
+          <div class="visual-sheen" aria-hidden="true"></div>
+          <span class="portrait-caption">Welmar / Developer</span>
         </div>
         <div class="about-copy">
-          <p class="about-lead">I turn complex ideas into simple, memorable digital experiences.</p>
-          <div class="about-columns">
-            <p>I care about the details—the rhythm of a layout, the clarity of a sentence, and the tiny interaction that makes a product feel alive.</p>
-            <p>My work moves between design and development, which means ideas stay intact from first sketch to final screen.</p>
+          <p class="about-lead" data-b="h">I turn operational bottlenecks into clear, reliable web and mobile software.</p>
+          <div class="about-columns" data-b="t">
+            <p>I pay attention to layout rhythm, clear wording, and fast interactions so everyday tools feel straightforward to use.</p>
+            <p>Because I handle both interface design and full-stack engineering, every product stays consistent from first wireframe to live hosting.</p>
           </div>
-          <dl class="about-facts">
-            <div><dt>Focus</dt><dd>Useful, lasting digital work</dd></div>
-            <div><dt>Approach</dt><dd>Strategy → design → code</dd></div>
-            <div><dt>Currently</dt><dd>Learning, building, collaborating</dd></div>
+          <dl class="about-facts" data-b="box">
+            <div><dt>Focus</dt><dd>Production web, e-commerce, and mobile systems</dd></div>
+            <div><dt>Approach</dt><dd>Scope, interface design, full-stack build, launch</dd></div>
+            <div><dt>Currently</dt><dd>Shipping client platforms and university software</dd></div>
           </dl>
-          <div class="capabilities">
-            <span>WEB DESIGN</span><span>FRONT-END</span><span>FULL-STACK</span><span>AI AGENTIC CODING</span>
+          <div class="capabilities" data-b="t">
+            <span>Web design</span><span>Front-end</span><span>Full-stack</span><span>B2B / E-commerce</span><span>AI agentic coding</span>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section experience reveal" id="experience">
-      <header class="section-heading">
-        <p>03 — EXPERIENCE</p>
-        <span>WHAT I BRING</span>
+    <section class="section experience" id="experience">
+      <header class="section-heading" data-b="t">
+        <p>03 / Experience</p>
+        <span>What I bring</span>
       </header>
       <div class="experience-layout">
-        <p class="experience-intro">From first conversation to final launch, I can help shape the idea and build the thing.</p>
-        <div class="timeline">
-          <article><time>2026 — NOW</time><div><h2>Client &amp; Full-stack Systems</h2><p>Shipping reservation, car-rental, property-management, shared-billing, hospitality, food-ordering, transit, and AI transcription systems across mobile and web.</p></div></article>
-          <article><time>2025</time><div><h2>Software Foundations</h2><p>Developed a role-based C# console voting system covering registration, candidates, ballots, and results.</p></div></article>
-          <article><time>CONTINUOUS</time><div><h2>Learning Through Shipping</h2><p>Expanding from core programming into React, Next.js, Expo, databases, authentication, security, production deployment, and AI-assisted development workflows.</p></div></article>
+        <p class="experience-intro" data-b="h">From the first scope call to production hosting, I shape the workflow and write the code.</p>
+        <div class="timeline" data-b="box">
+          <article><time>2026 to Now</time><div><h2>Production &amp; Client Full-Stack Systems</h2><p>Shipping live B2B/B2C veterinary e-commerce (SaverVet Distribution), university OJT management (InternTrack), staycation and car-rental booking systems, mobile food ordering, and realtime transit apps.</p></div></article>
+          <article><time>2025</time><div><h2>Software Foundations</h2><p>Built a role-based C# console voting system covering voter registration, multi-position candidates, ballot casting, and live tallies.</p></div></article>
+          <article><time>Continuous</time><div><h2>Learning Through Shipping</h2><p>Working daily across Laravel, Inertia.js, Next.js, React, Expo, PostgreSQL, MySQL, row-level security, PDF generation, Hostinger and Vercel deployments, and AI-assisted development.</p></div></article>
         </div>
       </div>
       <div class="services">
-        <article><span>01</span><h3>Think</h3><p>Research, creative direction, content structure, and a clear plan before pixels.</p></article>
-        <article><span>02</span><h3>Design</h3><p>Flexible visual systems, prototypes, and interfaces with personality and purpose.</p></article>
-        <article><span>03</span><h3>Build</h3><p>Responsive, accessible front-end development with polished interaction details.</p></article>
+        <article class="spotlight-card" data-b="box"><span>01</span><h3>Think</h3><p>Domain modeling, user roles, content structure, and a clear technical plan before writing code.</p></article>
+        <article class="spotlight-card" data-b="box"><span>02</span><h3>Design</h3><p>Clean visual systems, interactive prototypes, and responsive screens with clear hierarchy.</p></article>
+        <article class="spotlight-card" data-b="box"><span>03</span><h3>Build</h3><p>Full-stack engineering with secure databases, smooth motion, automated tests, and reliable hosting.</p></article>
       </div>
       <div class="toolkit">
-        <div class="toolkit-heading"><span>TOOLKIT / METHODS</span><p>The tools change. The principles don’t.</p></div>
-        <div class="tool-groups">
-          <div><span>LANGUAGES</span><p>C#, Java, JavaScript, TypeScript, Python, PHP, HTML, CSS</p></div>
-          <div><span>FRONT-END</span><p>React, Next.js, Expo Router, React Native, Tailwind CSS, responsive UI</p></div>
-          <div><span>BACK-END</span><p>Node.js, Express, Flask, Laravel, REST APIs, Cloudflare Workers</p></div>
-          <div><span>DATA</span><p>PostgreSQL, MySQL, Supabase, PostGIS, Redis</p></div>
-          <div><span>DEV TOOLS</span><p>GitHub Actions, CI/CD pipelines, ESLint, Git, automated testing, deployment workflows</p></div>
-          <div><span>AI WORKFLOW</span><p>Agentic coding with OpenAI Codex and Anthropic Claude, implementation, debugging, code review, and testing</p></div>
-          <div><span>PRACTICE</span><p>Authentication, row-level security, realtime data, responsive UI, testing, deployment</p></div>
+        <div class="toolkit-heading" data-b="t"><span>Toolkit / Methods</span><p>The tools change. The habits stay.</p></div>
+        <div class="tool-groups" data-b="box">
+          <div><span>Languages</span><p>TypeScript, JavaScript, PHP, Python, C#, Java, SQL, HTML, CSS</p></div>
+          <div><span>Front-end</span><p>React, Next.js, Inertia.js, Expo Router, React Native, Tailwind CSS, shadcn/ui</p></div>
+          <div><span>Back-end</span><p>Laravel 12, Node.js, Express, Flask, REST APIs, DomPDF, Cloudflare Workers</p></div>
+          <div><span>Data</span><p>PostgreSQL, MySQL, Supabase, PostGIS, Redis, Row-Level Security</p></div>
+          <div><span>DevOps</span><p>Hostinger, Vercel, Netlify, Render, Docker, Nginx, GitHub Actions, CI/CD</p></div>
+          <div><span>AI Workflow</span><p>Agentic coding with Claude, Codex, and Gemini for architecture, debugging, review, and QA</p></div>
+          <div><span>Practice</span><p>RBAC policies, audit logging, transactional safety, responsive UX, and clean motion</p></div>
         </div>
       </div>
     </section>
 
-    <section class="section notes reveal" id="notes">
-      <header class="section-heading">
-        <p>04 — NOTES &amp; NOW</p>
-        <span>IDEAS IN PROGRESS</span>
+    <section class="section notes" id="notes">
+      <header class="section-heading" data-b="t">
+        <p>04 / Notes &amp; Now</p>
+        <span>Shipped &amp; in progress</span>
       </header>
       <div class="now-grid">
-        <article class="now-card">
-          <span class="now-label">CURRENTLY EXPLORING</span>
-          <h2>Building useful tools for real communities.</h2>
-          <p>My current work connects mobile interfaces, live location data, secure databases, and operational dashboards—turning everyday local problems into usable software.</p>
-          <div class="now-status"><i></i> Updated August 2026</div>
+        <article class="now-card spotlight-card" data-b="box">
+          <span class="now-label">Currently exploring</span>
+          <h2>Building reliable software for real operations.</h2>
+          <p>My recent work connects storefronts, university portals, live booking calendars, and secure databases so local businesses and schools can run smoothly online.</p>
+          <div class="now-status"><i></i> Updated December 2026</div>
         </article>
-        <div class="principles">
-          <p class="now-label">WORKING PRINCIPLES</p>
+        <div class="principles spotlight-card" data-b="box">
+          <p class="now-label">Working principles</p>
           <ol>
-            <li><span>01</span><p><strong>Clarity first.</strong> A beautiful interface should still make the next step obvious.</p></li>
-            <li><span>02</span><p><strong>Earn every detail.</strong> Decoration stays only when it adds meaning or feeling.</p></li>
-            <li><span>03</span><p><strong>Build for people.</strong> Fast, accessible, responsive work is part of the design.</p></li>
+            <li><span>01</span><p><strong>Clarity first.</strong> Every screen should make the next step obvious.</p></li>
+            <li><span>02</span><p><strong>Earn every motion.</strong> Animations should guide focus and give feedback without slowing people down.</p></li>
+            <li><span>03</span><p><strong>Built to hold up.</strong> Security, speed, responsiveness, and data integrity belong in the first build.</p></li>
           </ol>
         </div>
       </div>
-      <div class="note-list">
-        <a href="https://snowaz-staycation.vercel.app/#availability" target="_blank" rel="noreferrer"><time>2026.08</time><h3>SnowAZ Staycation: live reservations and property operations</h3><span>VIEW LIVE ↗</span></a>
-        <a href="https://snowaz-car-rental.vercel.app/" target="_blank" rel="noreferrer"><time>2026.08</time><h3>SnowAZ Car Rental: fleet booking and admin workflows</h3><span>VIEW LIVE ↗</span></a>
-        <a href="https://github.com/Welmar6627/abangbus" target="_blank" rel="noreferrer"><time>2026.07</time><h3>AbangBus: secure realtime transit architecture</h3><span>VIEW REPO ↗</span></a>
-        <a href="https://github.com/Welmar6627/boarding-house-management" target="_blank" rel="noreferrer"><time>2026.07</time><h3>Managing tenants, billing, occupancy, and reporting</h3><span>VIEW REPO ↗</span></a>
-        <a href="https://github.com/Welmar6627/voix-transcriber" target="_blank" rel="noreferrer"><time>2026.05</time><h3>Long-form transcription with Groq Whisper</h3><span>VIEW REPO ↗</span></a>
+      <div class="note-list" data-b="box">
+        <a href="https://savervet.ph/" target="_blank" rel="noopener noreferrer"><time>2026.12</time><h3>SaverVet Distribution: hybrid B2C storefront and B2B clinic portal</h3><span>View live ↗</span></a>
+        <a href="https://ojtfcis.com/" target="_blank" rel="noopener noreferrer"><time>2026.11</time><h3>InternTrack: production OJT management system for SLSU</h3><span>View live ↗</span></a>
+        <a href="https://snowaz-staycation.vercel.app/#availability" target="_blank" rel="noopener noreferrer"><time>2026.08</time><h3>SnowAZ Staycation: live reservations and property operations</h3><span>View live ↗</span></a>
+        <a href="https://snowaz-car-rental.vercel.app/" target="_blank" rel="noopener noreferrer"><time>2026.08</time><h3>SnowAZ Car Rental: fleet booking and admin workflows</h3><span>View live ↗</span></a>
+        <a href="https://github.com/Welmar6627/abangbus" target="_blank" rel="noopener noreferrer"><time>2026.07</time><h3>AbangBus: secure realtime transit architecture</h3><span>View repo ↗</span></a>
       </div>
     </section>
 
-    <section class="section contact reveal" id="contact">
-      <header class="section-heading">
-        <p>05 — CONTACT</p>
-        <span>LET'S MAKE SOMETHING</span>
+    <section class="section contact" id="contact">
+      <header class="section-heading" data-b="t">
+        <p>05 / Contact</p>
+        <span>Let’s make something</span>
       </header>
       <div class="contact-inner">
-        <p>Have a project in mind?</p>
-        <a href="mailto:welmarbatoto@gmail.com">Let's talk<span>↗</span></a>
-        <p class="contact-note">I’m currently open to freelance projects, collaborations, and full-time opportunities.</p>
-        <div class="contact-meta">
-          <div><span>RESPONSE TIME</span><strong>I respond immediately</strong></div>
-          <div><span>LOCATION</span><strong>Philippines / Remote</strong></div>
-          <div><span>LOCAL TIME</span><strong class="local-time">--:-- ET</strong></div>
+        <p data-b="t">Have a project in mind?</p>
+        <a class="contact-cta magnetic" data-b="h" href="mailto:welmarbatoto@gmail.com">Let’s talk<span aria-hidden="true">↗</span></a>
+        <p class="contact-note" data-b="t">I’m open to freelance projects, collaborations, and full-time roles.</p>
+        <div class="contact-meta" data-b="box">
+          <div><span>Response time</span><strong>I reply quickly</strong></div>
+          <div><span>Location</span><strong>Philippines / Remote</strong></div>
+          <div><span>Local time</span><strong class="local-time">--:-- PHT</strong></div>
         </div>
-        <div class="contact-actions">
-          <button class="copy-email" type="button" data-email="welmarbatoto@gmail.com"><span>Copy email address</span><i>↗</i></button>
-          <a class="call-button" href="tel:+639302374431"><span>Call 0930 237 4431</span><i>↗</i></a>
-          <a class="resume-button" href="assets/Welmar-Batoto-Resume.docx" download><span>Download resume</span><i>↓</i></a>
+        <div class="contact-actions" data-b="box">
+          <button class="copy-email magnetic" type="button" data-email="welmarbatoto@gmail.com"><span>Copy email address</span><i aria-hidden="true">↗</i></button>
+          <a class="call-button magnetic" href="tel:+639302374431"><span>Call 0930 237 4431</span><i aria-hidden="true">↗</i></a>
+          <a class="resume-button magnetic" href="assets/Welmar-Batoto-Resume.docx" download><span>Download resume</span><i aria-hidden="true">↓</i></a>
         </div>
 
-        <div class="booking-block">
+        <div class="booking-block" data-b="box">
           <div class="booking-intro">
-            <span>BOOK A PROJECT / INQUIRY</span>
+            <span>Book a project / Inquiry</span>
             <h2>Tell me what you’re planning.</h2>
-            <p>Share the basics below. Your request will be sent directly to my inbox.</p>
+            <p>Share the basics below. Your message goes straight to my inbox.</p>
           </div>
           <form class="booking-form" action="https://formsubmit.co/1febd34c85d66729c2e37c9743e5bad9" method="POST" novalidate>
             <input type="text" name="_honey" class="form-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -349,18 +514,19 @@
             <input type="hidden" name="_template" value="table">
             <input type="hidden" name="_url" value="">
             <div class="form-row">
-              <label><span>Your name *</span><input name="name" type="text" autocomplete="name" placeholder="Juan Dela Cruz" required></label>
-              <label><span>Email *</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+              <label><span>Your name *</span><input name="name" type="text" maxlength="120" autocomplete="name" placeholder="Juan Dela Cruz" required></label>
+              <label><span>Email *</span><input name="email" type="email" maxlength="160" autocomplete="email" placeholder="you@example.com" required></label>
             </div>
             <div class="form-row">
-              <label><span>Phone</span><input name="phone" type="tel" autocomplete="tel" placeholder="09XX XXX XXXX"></label>
+              <label><span>Phone</span><input name="phone" type="tel" maxlength="32" autocomplete="tel" placeholder="09XX XXX XXXX"></label>
               <label><span>Project type *</span>
                 <select name="projectType" required>
                   <option value="">Choose one</option>
-                  <option>Portfolio website</option>
-                  <option>Business website</option>
+                  <option>E-commerce / Business system</option>
                   <option>Web application</option>
                   <option>Mobile application</option>
+                  <option>Business website</option>
+                  <option>Portfolio website</option>
                   <option>UI/UX design</option>
                   <option>Other</option>
                 </select>
@@ -385,58 +551,136 @@
                 </select>
               </label>
             </div>
-            <label><span>Project details *</span><textarea name="details" rows="5" placeholder="What do you want to build, who is it for, and what should it achieve?" required></textarea></label>
+            <label><span>Project details *</span><textarea name="details" rows="5" maxlength="3000" placeholder="What do you want to build, who is it for, and what should it achieve?" required></textarea></label>
             <div class="form-submit-row">
               <p class="form-status" aria-live="polite">Required fields are marked with *</p>
-              <button type="submit">Send booking request <span>↗</span></button>
+              <button class="magnetic" type="submit">Send booking request <span aria-hidden="true">↗</span></button>
             </div>
           </form>
         </div>
+
         <div class="faq">
-          <h2>QUICK ANSWERS</h2>
-          <details>
-            <summary>What kind of projects do you take on?<span>+</span></summary>
-            <p>Portfolio sites, landing pages, brand websites, product interfaces, and focused front-end builds.</p>
-          </details>
-          <details>
-            <summary>Can you handle both design and development?<span>+</span></summary>
-            <p>Yes. I can take a project from early direction and wireframes through visual design, responsive development, and launch.</p>
-          </details>
-          <details>
-            <summary>How do we get started?<span>+</span></summary>
-            <p>Send a short note about your idea, goals, ideal timing, and what already exists. I’ll reply with useful next steps.</p>
-          </details>
+          <h2>Quick answers</h2>
+          <div class="faq-item">
+            <button class="faq-trigger" type="button" aria-expanded="false">
+              <span>What kind of projects do you take on?</span>
+              <i aria-hidden="true">+</i>
+            </button>
+            <div class="faq-panel">
+              <div><p>Full-stack web applications, B2B and B2C e-commerce platforms, booking and reservation systems, school portals, mobile apps, and business or portfolio websites.</p></div>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-trigger" type="button" aria-expanded="false">
+              <span>Can you handle both design and development?</span>
+              <i aria-hidden="true">+</i>
+            </button>
+            <div class="faq-panel">
+              <div><p>Yes. I handle scoping, UI/UX design, full-stack coding, database architecture, testing, and production deployment.</p></div>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-trigger" type="button" aria-expanded="false">
+              <span>How do we get started?</span>
+              <i aria-hidden="true">+</i>
+            </button>
+            <div class="faq-panel">
+              <div><p>Send a short note above or email me with your goal, timeline, and anything you already have. I’ll reply with clear next steps and scope options.</p></div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <footer>
-      <p>© 2026 WELMAR</p>
-      <div><a href="https://github.com/Welmar6627" target="_blank" rel="noreferrer">GITHUB ↗</a><a href="https://www.linkedin.com/in/welmar-batoto-6a5824413/" target="_blank" rel="noreferrer">LINKEDIN ↗</a><a href="https://web.facebook.com/welmarbatoto2006" target="_blank" rel="noreferrer">FACEBOOK ↗</a><a href="assets/Welmar-Batoto-Resume.pdf" target="_blank">RESUME ↗</a><a href="mailto:welmarbatoto@gmail.com">EMAIL ↗</a><a href="tel:+639302374431">PHONE ↗</a></div>
-      <a href="#home">BACK TO TOP ↑</a>
+      <p>© 2026 Welmar Batoto</p>
+      <div>
+        <a href="https://github.com/Welmar6627" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a href="https://www.linkedin.com/in/welmar-batoto-6a5824413/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+        <a href="https://web.facebook.com/welmarbatoto2006" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+        <a href="assets/Welmar-Batoto-Resume.pdf" target="_blank" rel="noopener noreferrer">Resume ↗</a>
+        <a href="mailto:welmarbatoto@gmail.com">Email ↗</a>
+        <a href="tel:+639302374431">Phone ↗</a>
+      </div>
+      <a href="#home">Back to top ↑</a>
     </footer>
   </main>
 
+  <button class="back-to-top magnetic" type="button" aria-label="Back to top">
+    <span aria-hidden="true">↑</span>
+  </button>
+
+  <!-- Project Case Study Modal -->
+  <div class="project-modal" id="project-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-meta-top">
+          <span class="modal-number" id="modal-number">01</span>
+          <span class="modal-category" id="modal-category">Live / SLSU OJT System</span>
+          <span class="modal-year" id="modal-year">2026</span>
+        </div>
+        <button class="modal-close" type="button" aria-label="Close project details">Esc</button>
+      </div>
+      <div class="modal-scroll" data-lenis-prevent>
+        <div class="modal-visual" id="modal-visual">
+          <img id="modal-img" src="assets/projects/interntrack.png" width="2160" height="1350" alt="InternTrack coordinator dashboard preview">
+        </div>
+        <div class="modal-body">
+          <div class="modal-title-row">
+            <div>
+              <h2 id="modal-title">InternTrack</h2>
+              <p class="modal-subtitle" id="modal-subtitle">University OJT &amp; internship management platform</p>
+            </div>
+            <span class="modal-status-badge" id="modal-status">Live in production</span>
+          </div>
+          <p class="modal-summary" id="modal-summary"></p>
+          <div class="modal-section">
+            <h3>Key highlights</h3>
+            <ul class="modal-highlights" id="modal-highlights"></ul>
+          </div>
+          <div class="modal-section">
+            <h3>Stack &amp; infrastructure</h3>
+            <div class="modal-stack" id="modal-stack"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-nav-group">
+          <button class="modal-nav-btn" id="modal-prev" type="button" aria-label="Previous project">Previous</button>
+          <button class="modal-nav-btn" id="modal-next" type="button" aria-label="Next project">Next</button>
+        </div>
+        <div class="modal-links" id="modal-links"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette -->
   <div class="command-palette" role="dialog" aria-modal="true" aria-labelledby="command-title" aria-hidden="true">
     <div class="command-backdrop"></div>
     <div class="command-panel">
-      <div class="command-top"><span id="command-title">QUICK NAVIGATION</span><button class="command-close" type="button" aria-label="Close quick navigation">ESC</button></div>
-      <label class="command-search"><span>⌕</span><input type="text" placeholder="Type a section or action…" autocomplete="off"></label>
-      <div class="command-results">
-        <a href="#home" data-keywords="home intro start"><span>01</span>Home<kbd>↵</kbd></a>
-        <a href="#work" data-keywords="work projects portfolio"><span>02</span>Selected work<kbd>↵</kbd></a>
+      <div class="command-top"><span id="command-title">Quick navigation</span><button class="command-close" type="button" aria-label="Close quick navigation">Esc</button></div>
+      <label class="command-search"><span aria-hidden="true">⌕</span><input type="text" placeholder="Search sections, projects, or actions…" autocomplete="off"></label>
+      <div class="command-results" data-lenis-prevent>
+        <a href="#home" data-keywords="home intro start top"><span>01</span>Home<kbd>↵</kbd></a>
+        <a href="#work" data-keywords="work projects portfolio showcase"><span>02</span>Selected work<kbd>↵</kbd></a>
         <a href="#about" data-keywords="about bio profile"><span>03</span>About<kbd>↵</kbd></a>
-        <a href="#experience" data-keywords="experience services skills"><span>04</span>Experience<kbd>↵</kbd></a>
-        <a href="#notes" data-keywords="notes writing now"><span>05</span>Notes &amp; now<kbd>↵</kbd></a>
-        <a href="#contact" data-keywords="contact email hire"><span>06</span>Contact<kbd>↵</kbd></a>
-        <a href="https://www.linkedin.com/in/welmar-batoto-6a5824413/" target="_blank" rel="noreferrer" data-keywords="linkedin social profile connect"><span>IN</span>LinkedIn profile<kbd>↵</kbd></a>
-        <a href="assets/Welmar-Batoto-Resume.pdf" target="_blank" data-keywords="resume cv download education skills"><span>CV</span>View resume<kbd>↵</kbd></a>
-        <button type="button" data-command="theme" data-keywords="theme dark light"><span>◐</span>Switch color theme<kbd>T</kbd></button>
+        <a href="#experience" data-keywords="experience services skills toolkit"><span>04</span>Experience<kbd>↵</kbd></a>
+        <a href="#notes" data-keywords="notes writing now updates"><span>05</span>Notes &amp; now<kbd>↵</kbd></a>
+        <a href="#contact" data-keywords="contact email hire book"><span>06</span>Contact<kbd>↵</kbd></a>
+        <button type="button" data-command="project" data-project-id="interntrack" data-keywords="interntrack ojt slsu internship laravel"><span>P1</span>InternTrack: SLSU OJT System<kbd>↵</kbd></button>
+        <button type="button" data-command="project" data-project-id="savervet" data-keywords="savervet veterinary vet distribution ecommerce shop b2b"><span>P2</span>SaverVet Distribution: Veterinary Shop<kbd>↵</kbd></button>
+        <a href="https://www.linkedin.com/in/welmar-batoto-6a5824413/" target="_blank" rel="noopener noreferrer" data-keywords="linkedin social profile connect"><span>IN</span>LinkedIn profile<kbd>↵</kbd></a>
+        <a href="assets/Welmar-Batoto-Resume.pdf" target="_blank" rel="noopener noreferrer" data-keywords="resume cv download education skills"><span>CV</span>View resume<kbd>↵</kbd></a>
+        <button type="button" data-command="rebuild" data-keywords="rebuild swarm cursors animation replay"><span>↻</span>Rebuild with cursor swarm<kbd>R</kbd></button>
+        <button type="button" data-command="copy-email" data-keywords="copy email gmail mailto contact"><span>@</span>Copy email address<kbd>C</kbd></button>
+        <button type="button" data-command="theme" data-keywords="theme dark light mode appearance"><span>◐</span>Switch color theme<kbd>T</kbd></button>
       </div>
       <p class="command-empty">No matching command.</p>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script>
   <script src="script.js"></script>
 </body>

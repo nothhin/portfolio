@@ -127,37 +127,33 @@ p = doc.add_paragraph()
 p.paragraph_format.space_after = Pt(3)
 p.paragraph_format.line_spacing = 1.06
 font(p.add_run(
-    "Full-stack developer and BS Information Technology student with hands-on experience delivering client-facing reservation, "
-    "rental, property-management, billing, food-ordering, transit, and AI transcription systems. Builds secure, responsive "
-    "applications using React, Next.js, TypeScript, Node.js, Supabase, PostgreSQL, and modern deployment workflows. "
-    "Experienced across requirements, interface design, implementation, testing, production deployment, and operational support."
+    "Full-stack developer and BS Information Technology student with hands-on experience shipping production B2B/B2C "
+    "e-commerce, university OJT management, reservation, car-rental, mobile food-ordering, and realtime transit "
+    "systems. Builds secure, responsive applications using Laravel 12, Inertia.js, React, Next.js, TypeScript, "
+    "Supabase, PostgreSQL, and MySQL across design, testing, and live deployment."
 ), size=9.5)
 
 section_heading(doc, "Technical Skills")
 skill_line(doc, "Languages", "TypeScript, JavaScript, Python, PHP, C#, Java, SQL, HTML, CSS")
-skill_line(doc, "Front End", "React, Next.js, React Native, Expo Router, Tailwind CSS, responsive and accessible UI")
-skill_line(doc, "Back End", "Node.js, Express, Flask, Laravel, REST APIs, Cloudflare Workers")
-skill_line(doc, "Data and Security", "PostgreSQL, MySQL, Supabase, PostGIS, Redis, OAuth, Row Level Security, role-based access control")
-skill_line(doc, "Delivery and Quality", "Git, GitHub Actions, CI/CD, ESLint, Vitest, Vercel, Netlify, Render, Northflank, Cloudflare")
+skill_line(doc, "Front End", "React, Next.js, Inertia.js, React Native, Expo Router, Tailwind CSS, shadcn/ui, responsive UI")
+skill_line(doc, "Back End", "Laravel 12, Node.js, Express, Flask, REST APIs, DomPDF, Cloudflare Workers")
+skill_line(doc, "Data and Security", "PostgreSQL, MySQL, Supabase, PostGIS, Redis, OAuth, Row Level Security, RBAC, audit logging")
+skill_line(doc, "Delivery and Quality", "Git, GitHub Actions, CI/CD, Docker, Nginx, Hostinger, Vercel, Netlify, Render, Northflank")
 
-section_heading(doc, "Client Systems Experience")
-role_heading(doc, "Freelance Full-Stack Developer", "Client Projects", "2026 - Present")
-bullet(doc, "SnowAZ Staycation: Delivered a direct-booking and property operations platform with live availability, automated pricing, deposits, guest self-service, admin workflows, parking fees, and booking notifications.", "SnowAZ Staycation:")
-bullet(doc, "SnowAZ Car Rental: Built fleet availability, instant estimates, guided bookings, delivery-zone mapping, downpayments, extra-hour pricing, customer booking lookup, and mobile admin review tools.", "SnowAZ Car Rental:")
-bullet(doc, "GCSU Boarding House Management: Developed tenant, room, lease, rent, electricity, petty cash, invoice, occupancy, and role-based administration workflows with React, Express, and Supabase.", "GCSU Boarding House Management:")
-bullet(doc, "UncleWorks Kitchen: Implemented guest and account checkout, menu and cart flows, order tracking, walk-in operations, inventory-aware data access, and a responsive customer dashboard.", "UncleWorks Kitchen:")
-bullet(doc, "Casa Marga Inn: Shipped a responsive hospitality website for room discovery, property content, booking inquiries, availability inputs, galleries, amenities, policies, and local destinations.", "Casa Marga Inn:")
+section_heading(doc, "Client & Production Systems Experience")
+role_heading(doc, "Freelance Full-Stack Developer", "Production & Client Projects", "2026 - Present")
+bullet(doc, "InternTrack (SLSU): Shipped a production OJT management platform (ojtfcis.com) using Laravel 12, Inertia.js, React, and TypeScript with applications, row-locked company slot capacity, versioned SHA-256 endorsement PDFs, DTR/journals, mobile PDF scanning, and audit logs.", "InternTrack (SLSU):")
+bullet(doc, "SaverVet Distribution: Delivered a live hybrid B2C storefront and verified B2B veterinary clinic portal (savervet.ph) with wholesale price tiers, credit limits, Net 15/30 terms, one-click reorder, VAT-compliant DomPDF invoices/SOAs, and staff/admin inventory and AR backoffice.", "SaverVet Distribution:")
+bullet(doc, "SnowAZ Staycation & Car Rental: Built direct-booking condo reservation and fleet rental platforms with live availability, instant estimates, delivery-zone mapping, deposits, guest lookup, and admin review workflows.", "SnowAZ Staycation & Car Rental:")
+bullet(doc, "UncleWorks Kitchen: Implemented guest and account checkout, menu search, cart flows, order tracking, walk-in kitchen operations, and inventory-aware data access deployed on Cloudflare Workers.", "UncleWorks Kitchen:")
 
 section_heading(doc, "Selected Technical Projects")
 role_heading(doc, "AbangBus", "Mobile Transit Tracking Application", "2026")
 bullet(doc, "Built an Expo and React Native application for the Ormoc-Sogod pilot with driver GPS publishing, rider route discovery, live buses, estimated arrivals, favorite stops, and guest access.")
 bullet(doc, "Implemented Supabase Auth and OAuth, PostgreSQL/PostGIS, Row Level Security, Realtime-ready positions, audited role changes, and validation-backed RPC workflows.")
 
-role_heading(doc, "Apartment Bills", "Shared Billing and Payment Tracker", "2026")
-bullet(doc, "Created a Next.js and TypeScript tenant billing portal with tenant administration, shared bills, cash overrides, GCash receipt uploads, image compression, optimistic UI, payment audit, and balance tracking.")
-
-role_heading(doc, "VOIX Transcriber", "AI Audio Transcription Application", "2026")
-bullet(doc, "Developed a Flask and Groq Whisper application supporting five audio formats, automatic language detection, long-file chunking, immediate file deletion, and TXT or PDF export; deployed on Render.")
+role_heading(doc, "Voting System", "Console Election Management Program", "2025")
+bullet(doc, "Developed a role-based C# and .NET console election system with voter registration, candidate management across seven positions, ballot casting, and transparent vote tallies.")
 
 section_heading(doc, "Education")
 role_heading(doc, "Bachelor of Science in Information Technology", "Southern Leyte State University", "Aug 2024 - May 2028 (Expected)")
@@ -173,7 +169,7 @@ font(fp.add_run("Welmar V. Batoto | Full-Stack Developer Resume"), size=7.8, col
 doc.core_properties.title = "Welmar V. Batoto - Full-Stack Developer Resume"
 doc.core_properties.subject = "ATS-friendly software developer resume"
 doc.core_properties.author = "Welmar V. Batoto"
-doc.core_properties.keywords = "Full-Stack Developer, React, Next.js, TypeScript, Node.js, Supabase, PostgreSQL"
+doc.core_properties.keywords = "Full-Stack Developer, Laravel, Inertia.js, React, Next.js, TypeScript, Node.js, Supabase, PostgreSQL, MySQL"
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 doc.save(OUT)
