@@ -108,6 +108,8 @@
       </button>
       <button class="command-open" type="button" aria-label="Open quick navigation"><span>⌘</span> Quick nav <kbd>K</kbd></button>
       <button class="rebuild-btn" type="button" title="Tear the page down and let the cursor swarm rebuild it"><span>↻</span> Rebuild <kbd>R</kbd></button>
+      <button class="xray-btn" type="button" aria-pressed="false" title="Toggle live CAD wireframe blueprint mode"><span>⊞</span> Wireframe <kbd>X</kbd></button>
+      <div class="coord-hud" aria-hidden="true"><span>X 0000</span><span>Y 0000</span></div>
       <p>Based in the Philippines<br><a class="phone-link" href="tel:+639302374431">0930 237 4431</a></p>
     </div>
   </aside>
@@ -137,7 +139,7 @@
 
   <main id="main">
     <section class="hero" id="home">
-      <div class="halftone" aria-hidden="true"></div>
+      <canvas class="hero-matrix" id="hero-matrix" aria-hidden="true"></canvas>
       <p class="eyebrow" data-b="t">
         <span class="eyebrow-tag">Hello, I’m Welmar</span>
         <span class="eyebrow-line"></span>
@@ -673,6 +675,7 @@
         <a href="https://www.linkedin.com/in/welmar-batoto-6a5824413/" target="_blank" rel="noopener noreferrer" data-keywords="linkedin social profile connect"><span>IN</span>LinkedIn profile<kbd>↵</kbd></a>
         <a href="assets/Welmar-Batoto-Resume.pdf" target="_blank" rel="noopener noreferrer" data-keywords="resume cv download education skills"><span>CV</span>View resume<kbd>↵</kbd></a>
         <button type="button" data-command="rebuild" data-keywords="rebuild swarm cursors animation replay"><span>↻</span>Rebuild with cursor swarm<kbd>R</kbd></button>
+        <button type="button" data-command="xray" data-keywords="wireframe blueprint cad xray grid inspect"><span>⊞</span>Toggle wireframe blueprint<kbd>X</kbd></button>
         <button type="button" data-command="copy-email" data-keywords="copy email gmail mailto contact"><span>@</span>Copy email address<kbd>C</kbd></button>
         <button type="button" data-command="theme" data-keywords="theme dark light mode appearance"><span>◐</span>Switch color theme<kbd>T</kbd></button>
       </div>
