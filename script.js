@@ -160,23 +160,90 @@ const PROJECTS = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/*  Smooth Scroll (Lenis with graceful native fallback)                       */
+/*  Smooth Scroll (Lenis with velocity-driven marquee & card parallax)        */
 /* -------------------------------------------------------------------------- */
 let lenis = null;
+let scrollVelocity = 0;
+
+const marqueeGroups = [...document.querySelectorAll('.marquee-group')];
+const marqueeEl = document.querySelector('.tech-marquee');
+let marqueeOffset = 0;
+let marqueeHover = false;
+let marqueeSpeedScale = 1;
+
+if (marqueeEl) {
+  marqueeEl.addEventListener('mouseenter', () => { marqueeHover = true; });
+  marqueeEl.addEventListener('mouseleave', () => { marqueeHover = false; });
+}
+
+const parallaxCards = [...document.querySelectorAll('.project-screenshot:not(.mobile-app-preview)')];
+function updateCardParallax() {
+  if (prefersReducedMotion || window.innerWidth < 701) return;
+  const vh = window.innerHeight;
+  parallaxCards.forEach((box) => {
+    const rect = box.getBoundingClientRect();
+    if (rect.bottom < -60 || rect.top > vh + 60) return;
+    const progress = (rect.top + rect.height / 2 - vh / 2) / (vh / 2);
+    const shift = Math.max(-14, Math.min(14, progress * -12));
+    box.style.setProperty('--py-img', `${shift.toFixed(2)}px`);
+  });
+}
+
+let pointerTargetX = window.innerWidth * 0.5;
+let pointerTargetY = window.innerHeight * 0.35;
+let pointerSmoothX = pointerTargetX;
+let pointerSmoothY = pointerTargetY;
+
 if (typeof Lenis !== 'undefined' && !prefersReducedMotion) {
   lenis = new Lenis({
-    duration: 1.15,
+    duration: 1.25,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     smoothWheel: true,
-    wheelMultiplier: 0.95,
-    touchMultiplier: 1.5
+    wheelMultiplier: 0.92,
+    touchMultiplier: 1.45
   });
+  lenis.on('scroll', ({ velocity }) => {
+    scrollVelocity = velocity || 0;
+    handleScrollUpdate();
+    updateCardParallax();
+  });
+}
 
-  function raf(time) {
-    lenis.raf(time);
-    requestAnimationFrame(raf);
+if (!prefersReducedMotion) {
+  let lastMotionTime = performance.now();
+  function motionLoop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastMotionTime) / 1000));
+    lastMotionTime = now;
+
+    if (lenis) lenis.raf(now);
+
+    // Smooth lerped ambient spotlight
+    const lerpFactor = 1 - Math.exp(-8 * dt);
+    pointerSmoothX += (pointerTargetX - pointerSmoothX) * lerpFactor;
+    pointerSmoothY += (pointerTargetY - pointerSmoothY) * lerpFactor;
+    root.style.setProperty('--px', `${pointerSmoothX.toFixed(1)}px`);
+    root.style.setProperty('--py', `${pointerSmoothY.toFixed(1)}px`);
+
+    // Velocity-reactive silky marquee
+    if (marqueeGroups.length) {
+      const targetScale = marqueeHover ? 0.12 : 1;
+      marqueeSpeedScale += (targetScale - marqueeSpeedScale) * (1 - Math.exp(-6 * dt));
+      const baseSpeed = 38; // px/sec
+      const boost = Math.max(-180, Math.min(260, scrollVelocity * 10));
+      marqueeOffset += (baseSpeed * marqueeSpeedScale + boost * 0.45) * dt;
+      const groupWidth = marqueeGroups[0].offsetWidth || 1000;
+      marqueeOffset = ((marqueeOffset % groupWidth) + groupWidth) % groupWidth;
+      marqueeGroups.forEach((group) => {
+        group.style.transform = `translate3d(${-marqueeOffset.toFixed(2)}px, 0, 0)`;
+      });
+    }
+
+    // Decay velocity when Lenis isn't emitting
+    scrollVelocity *= Math.exp(-9 * dt);
+
+    requestAnimationFrame(motionLoop);
   }
-  requestAnimationFrame(raf);
+  requestAnimationFrame(motionLoop);
 }
 
 function scrollToTarget(target, offset = -12) {
@@ -292,6 +359,7 @@ class CursorSwarm {
     this.agents = [];
     this.queue = [];
     this.tasks = [];
+    this.ripples = [];
     this.isStatic = false;
     this.started = false;
     this.startTimer = 0;
@@ -305,6 +373,7 @@ class CursorSwarm {
 
     this.size = this.size.bind(this);
     this.onPointer = this.onPointer.bind(this);
+    this.onClick = this.onClick.bind(this);
     this.frame = this.frame.bind(this);
   }
 
@@ -331,6 +400,7 @@ class CursorSwarm {
     this.spawnAgents();
     addEventListener('resize', this.size);
     addEventListener('pointermove', this.onPointer, { passive: true });
+    addEventListener('pointerdown', this.onClick, { passive: true });
     this.startAfter(260);
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
@@ -407,6 +477,22 @@ class CursorSwarm {
     this.mouse = { x: e.clientX, y: e.clientY, t: performance.now() };
   }
 
+  onClick(e) {
+    if (this.isStatic) return;
+    this.ripples.push({ x: e.clientX, y: e.clientY, r: 6, alpha: 0.55 });
+    this.agents.forEach((agent) => {
+      if (agent.task) return;
+      const dx = agent.x - e.clientX;
+      const dy = agent.y - e.clientY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0 && dist < 240) {
+        const push = ((240 - dist) / 240) * 9.5;
+        agent.vx += (dx / dist) * push;
+        agent.vy += (dy / dist) * push;
+      }
+    });
+  }
+
   spawnAgents() {
     const count = this.agentCount(this.W);
     this.agents = [];
@@ -429,7 +515,8 @@ class CursorSwarm {
       tx: 0,
       ty: 0,
       ang: 0,
-      beam: false
+      beam: false,
+      trail: []
     };
   }
 
@@ -679,11 +766,22 @@ class CursorSwarm {
       agent.x += agent.vx * dt * 60;
       agent.y += agent.vy * dt * 60;
 
+      agent.trail.push({ x: agent.x, y: agent.y });
+      if (agent.trail.length > 7) agent.trail.shift();
+
       let diff = (agent.task ? 0 : Math.atan2(agent.vy, agent.vx) + Math.PI * 0.75) - agent.ang;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      agent.ang += diff * Math.min(1, dt * 10);
+      agent.ang += diff * (1 - Math.exp(-11 * dt));
     });
+
+    // Update click shockwave ripples
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const rp = this.ripples[i];
+      rp.r += (115 - rp.r) * (1 - Math.exp(-7 * dt)) + 36 * dt;
+      rp.alpha -= dt * 1.15;
+      if (rp.alpha <= 0) this.ripples.splice(i, 1);
+    }
   }
 
   drawTaskOverlay(task) {
@@ -751,6 +849,26 @@ class CursorSwarm {
   drawAgent(agent) {
     const { cx } = this;
     const dark = this.isDark();
+
+    // Silky faded motion ribbon behind moving cursors
+    if (agent.trail.length > 2 && !agent.beam) {
+      cx.save();
+      cx.lineCap = 'round';
+      for (let i = 1; i < agent.trail.length; i++) {
+        const p0 = agent.trail[i - 1];
+        const p1 = agent.trail[i];
+        const ratio = i / agent.trail.length;
+        cx.strokeStyle = agent.col;
+        cx.globalAlpha = ratio * (agent.task ? 0.24 : 0.15);
+        cx.lineWidth = ratio * 1.6;
+        cx.beginPath();
+        cx.moveTo(p0.x, p0.y);
+        cx.lineTo(p1.x, p1.y);
+        cx.stroke();
+      }
+      cx.restore();
+    }
+
     cx.save();
     cx.translate(agent.x, agent.y);
     if (agent.beam) {
@@ -793,6 +911,22 @@ class CursorSwarm {
     }
   }
 
+  drawRipples() {
+    if (!this.ripples.length) return;
+    const { cx } = this;
+    const stroke = this.isDark() ? '#c9a86a' : '#18181b';
+    this.ripples.forEach((rp) => {
+      cx.save();
+      cx.globalAlpha = Math.max(0, rp.alpha);
+      cx.strokeStyle = stroke;
+      cx.lineWidth = 1.25;
+      cx.beginPath();
+      cx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      cx.stroke();
+      cx.restore();
+    });
+  }
+
   frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
@@ -800,6 +934,7 @@ class CursorSwarm {
     const { cx, DPR, W, H } = this;
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
     cx.clearRect(0, 0, W, H);
+    this.drawRipples();
     this.tasks.forEach((task) => this.drawTaskOverlay(task));
     this.agents.forEach((agent) => this.drawAgent(agent));
     this.raf = requestAnimationFrame(this.frame);
@@ -1009,13 +1144,18 @@ function handleScrollUpdate() {
   }
 }
 
-addEventListener('scroll', handleScrollUpdate, { passive: true });
+addEventListener('scroll', () => {
+  handleScrollUpdate();
+  updateCardParallax();
+}, { passive: true });
 addEventListener('resize', () => {
   const current = document.querySelector('.sidebar .nav-link.active');
   if (current) moveNavIndicator(current);
   updateFilterPill();
+  updateCardParallax();
 });
 handleScrollUpdate();
+updateCardParallax();
 setTimeout(() => moveNavIndicator(document.querySelector('.sidebar .nav-link.active')), 80);
 
 if (backToTopBtn) {
@@ -1098,13 +1238,13 @@ document.fonts?.ready.then(updateFilterPill);
 setTimeout(updateFilterPill, 100);
 
 /* -------------------------------------------------------------------------- */
-/*  Pointer Effects: Ambient Spotlight, 3D Tilt & Magnetic Controls           */
+/*  Pointer Effects: Lerped Spotlight, 3D Tilt, Magnetic Pull & Scramble      */
 /* -------------------------------------------------------------------------- */
 if (isFinePointer && !prefersReducedMotion) {
   window.addEventListener('mousemove', (e) => {
     document.body.classList.add('pointer-active');
-    root.style.setProperty('--px', `${e.clientX}px`);
-    root.style.setProperty('--py', `${e.clientY}px`);
+    pointerTargetX = e.clientX;
+    pointerTargetY = e.clientY;
   }, { passive: true });
 
   // Spotlight cards
@@ -1122,9 +1262,9 @@ if (isFinePointer && !prefersReducedMotion) {
       const rect = surface.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
-      const rotateY = (x - 0.5) * 6;
-      const rotateX = (0.5 - y) * 5;
-      surface.style.transform = `perspective(900px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-4px)`;
+      const rotateY = (x - 0.5) * 6.5;
+      const rotateX = (0.5 - y) * 5.2;
+      surface.style.transform = `perspective(950px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-5px)`;
       surface.style.setProperty('--sx', `${(x * 100).toFixed(1)}%`);
       surface.style.setProperty('--sy', `${(y * 100).toFixed(1)}%`);
     }, { passive: true });
@@ -1138,13 +1278,38 @@ if (isFinePointer && !prefersReducedMotion) {
   document.querySelectorAll('.magnetic').forEach((el) => {
     el.addEventListener('mousemove', (e) => {
       const rect = el.getBoundingClientRect();
-      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
-      const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.16;
+      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.18;
+      const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.18;
       el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
     }, { passive: true });
 
     el.addEventListener('mouseleave', () => {
       el.style.transform = '';
+    });
+  });
+
+  // Crisp monospace hover scramble on section meta labels & card action buttons
+  const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-';
+  document.querySelectorAll('.section-heading span, .card-action-btn').forEach((el) => {
+    const original = el.textContent;
+    let rafId = 0;
+    el.addEventListener('mouseenter', () => {
+      cancelAnimationFrame(rafId);
+      const start = performance.now();
+      const duration = 260;
+      const tick = (now) => {
+        const p = Math.min(1, (now - start) / duration);
+        const locked = Math.floor(p * original.length);
+        let out = '';
+        for (let i = 0; i < original.length; i++) {
+          if (original[i] === ' ' || i < locked) out += original[i];
+          else out += SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
+        }
+        el.textContent = out;
+        if (p < 1) rafId = requestAnimationFrame(tick);
+        else el.textContent = original;
+      };
+      rafId = requestAnimationFrame(tick);
     });
   });
 }
@@ -1260,10 +1425,25 @@ document.querySelectorAll('[data-open-modal]').forEach((trigger) => {
   }
 });
 
+let modalSwitchTimer = 0;
+function switchModalProject(index, direction) {
+  if (prefersReducedMotion) {
+    renderModalProject(index);
+    return;
+  }
+  clearTimeout(modalSwitchTimer);
+  const cls = direction > 0 ? 'is-switching-next' : 'is-switching-prev';
+  modalScroll.classList.add(cls);
+  modalSwitchTimer = window.setTimeout(() => {
+    renderModalProject(index);
+    requestAnimationFrame(() => modalScroll.classList.remove(cls));
+  }, 160);
+}
+
 modal.querySelector('.modal-close').addEventListener('click', closeProjectModal);
 modal.querySelector('.modal-backdrop').addEventListener('click', closeProjectModal);
-modalPrev.addEventListener('click', () => renderModalProject(activeProjectIndex - 1));
-modalNext.addEventListener('click', () => renderModalProject(activeProjectIndex + 1));
+modalPrev.addEventListener('click', () => switchModalProject(activeProjectIndex - 1, -1));
+modalNext.addEventListener('click', () => switchModalProject(activeProjectIndex + 1, 1));
 
 /* -------------------------------------------------------------------------- */
 /*  Smooth Animated FAQ Accordion                                             */
@@ -1446,9 +1626,9 @@ document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       closeProjectModal();
     } else if (event.key === 'ArrowRight') {
-      renderModalProject(activeProjectIndex + 1);
+      switchModalProject(activeProjectIndex + 1, 1);
     } else if (event.key === 'ArrowLeft') {
-      renderModalProject(activeProjectIndex - 1);
+      switchModalProject(activeProjectIndex - 1, -1);
     }
     return;
   }
