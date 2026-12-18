@@ -28,6 +28,12 @@
   --card-sheen: rgba(255, 255, 255, 0.36);
   --aura-a: rgba(10, 10, 14, 0.045);
   --aura-b: rgba(10, 10, 14, 0.03);
+  --lamp-shade: #18181b;
+  --lamp-rim: #3f3f46;
+  --lamp-bulb: #fde08d;
+  --lamp-cord: #52525b;
+  --lamp-bead: #c9a86a;
+  --lamp-glow-color: rgba(245, 198, 92, 0.28);
   --shadow-soft: 0 26px 52px -24px rgba(0, 0, 0, 0.28);
   --shadow-modal: 0 42px 100px -24px rgba(0, 0, 0, 0.36);
   --sidebar: 228px;
@@ -52,6 +58,12 @@
   --card-sheen: rgba(255, 255, 255, 0.16);
   --aura-a: rgba(201, 168, 106, 0.08);
   --aura-b: rgba(143, 211, 255, 0.055);
+  --lamp-shade: #23232b;
+  --lamp-rim: #3a3a45;
+  --lamp-bulb: #3d3d47;
+  --lamp-cord: #71717c;
+  --lamp-bead: #c9a86a;
+  --lamp-glow-color: rgba(201, 168, 106, 0.06);
   --shadow-soft: 0 28px 56px -22px rgba(0, 0, 0, 0.78);
   --shadow-modal: 0 48px 110px -20px rgba(0, 0, 0, 0.82);
 }
@@ -143,6 +155,137 @@ textarea:focus-visible,
 }
 body.pointer-active .ambient-spotlight,
 body.loaded .ambient-spotlight { opacity: 1; }
+
+/* Hanging Lamp Pull-Cord Theme Toggle */
+.lamp-widget {
+  position: fixed;
+  top: 0;
+  right: 26px;
+  z-index: 95;
+  width: 80px;
+  height: 156px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.lamp-glow {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  width: 220px;
+  height: 220px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 14%, var(--lamp-glow-color), transparent 64%);
+  opacity: 1;
+  transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+  pointer-events: none;
+}
+[data-theme="dark"] .lamp-glow {
+  opacity: 0.16;
+  transform: translateX(-50%) scale(0.72);
+}
+.lamp-svg {
+  display: block;
+  width: 80px;
+  height: 156px;
+  overflow: visible;
+}
+.lamp-stem {
+  stroke: var(--lamp-cord);
+  stroke-width: 1.6;
+}
+.lamp-shade {
+  fill: var(--lamp-shade);
+  stroke: var(--g300);
+  stroke-width: 0.8;
+  transition: fill 0.4s var(--ease), stroke 0.4s ease;
+}
+.lamp-rim {
+  fill: var(--lamp-rim);
+  transition: fill 0.4s var(--ease);
+}
+.lamp-bulb {
+  fill: var(--lamp-bulb);
+  filter: drop-shadow(0 0 8px rgba(250, 204, 92, 0.75));
+  transition: fill 0.35s var(--ease), filter 0.35s var(--ease);
+}
+[data-theme="dark"] .lamp-bulb {
+  filter: none;
+}
+.lamp-cord {
+  fill: none;
+  stroke: var(--lamp-cord);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 2.2 2.4;
+}
+.lamp-bead-ring {
+  fill: transparent;
+  stroke: var(--lamp-bead);
+  stroke-width: 1;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.lamp-widget:hover .lamp-bead-ring,
+.lamp-widget.is-pulling .lamp-bead-ring {
+  opacity: 0.48;
+}
+.lamp-bead {
+  fill: var(--lamp-bead);
+  stroke: var(--bg);
+  stroke-width: 1;
+  transition: transform 0.25s var(--ease), fill 0.25s ease;
+}
+.lamp-bead-shine {
+  fill: #ffffff;
+  opacity: 0.75;
+}
+.lamp-pull-hit {
+  position: absolute;
+  left: 16px;
+  top: 52px;
+  width: 48px;
+  height: 92px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: grab;
+  pointer-events: auto;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.lamp-widget.is-pulling .lamp-pull-hit {
+  cursor: grabbing;
+}
+.lamp-hint {
+  position: absolute;
+  right: 52px;
+  top: 48px;
+  white-space: nowrap;
+  padding: 4px 8px;
+  border: 1px solid var(--g200);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--g500);
+  font: 11px var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-soft);
+  opacity: 0;
+  transform: translateX(6px);
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease), transform 0.28s var(--ease);
+}
+.lamp-pull-hit:hover .lamp-hint,
+.lamp-pull-hit:focus-visible .lamp-hint,
+.lamp-widget.is-pulling .lamp-hint {
+  opacity: 1;
+  transform: translateX(0);
+}
 
 /* Snappy Architectural Intro Shutter (W+ 00 -> 100%) */
 .intro-shutter {
@@ -2401,6 +2544,12 @@ footer a:hover { color: var(--ink); }
   }
   .mobile-theme { margin-top: auto; }
   main { margin-left: 0; }
+  .lamp-widget {
+    top: 64px;
+    right: 14px;
+    transform: scale(0.86);
+    transform-origin: top right;
+  }
 }
 
 /* Mobile */

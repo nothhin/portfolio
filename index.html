@@ -94,6 +94,26 @@
   <div class="scroll-progress" aria-hidden="true"></div>
   <div class="ambient-spotlight" aria-hidden="true"></div>
 
+  <!-- Hanging Lamp Pull-Cord Theme Toggle -->
+  <div class="lamp-widget" id="lamp-widget">
+    <div class="lamp-glow" aria-hidden="true"></div>
+    <svg class="lamp-svg" viewBox="0 0 80 156" width="80" height="156" aria-hidden="true">
+      <line class="lamp-stem" x1="40" y1="0" x2="40" y2="20" />
+      <path class="lamp-shade" d="M24 38 C24 26 31 20 40 20 C49 20 56 26 56 38 L62 46 L18 46 Z" />
+      <ellipse class="lamp-rim" cx="40" cy="46" rx="22" ry="3.2" />
+      <circle class="lamp-bulb" cx="40" cy="48" r="6.5" />
+      <path class="lamp-cord" id="lamp-cord-path" d="M 40 53 Q 40 84 40 112" />
+      <g class="lamp-bead-group" id="lamp-bead-group" transform="translate(40, 112)">
+        <circle class="lamp-bead-ring" cx="0" cy="0" r="8.5" />
+        <circle class="lamp-bead" cx="0" cy="0" r="5" />
+        <circle class="lamp-bead-shine" cx="-1.6" cy="-1.6" r="1.4" />
+      </g>
+    </svg>
+    <button class="lamp-pull-hit" id="lamp-pull-hit" type="button" aria-label="Pull lamp cord to switch color theme" title="Pull cord to switch theme">
+      <span class="lamp-hint" id="lamp-hint">Pull cord</span>
+    </button>
+  </div>
+
   <a class="skip-link" href="#main">Skip to content</a>
 
   <aside class="sidebar" aria-label="Primary navigation">

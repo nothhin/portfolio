@@ -591,7 +591,7 @@ class CursorSwarm {
 
   onPointerDown(e) {
     if (this.isStatic || e.button !== 0) return;
-    if (e.target instanceof Element && e.target.closest('input, textarea, select, .project-modal, .command-palette')) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, .project-modal, .command-palette, .lamp-widget')) return;
 
     // Micro-spark burst when clicking interactive buttons or links
     if (e.target instanceof Element && e.target.closest('button, a.card-action-link, a.arrow-link, a.call-button, a.resume-button, a.contact-cta')) {
@@ -1671,23 +1671,35 @@ function bootExperience() {
   if (introShutter && !prefersReducedMotion) {
     const fill = introShutter.querySelector('.shutter-fill');
     const pct = introShutter.querySelector('.shutter-pct');
-    const start = performance.now();
     const dur = 640;
+    let start = null;
+    let opened = false;
+
+    const openShutter = () => {
+      if (opened) return;
+      opened = true;
+      if (fill) fill.style.transform = 'scaleX(1)';
+      if (pct) pct.textContent = '100%';
+      introShutter.classList.add('is-open');
+      document.body.classList.add('loaded');
+      setTimeout(animateCounters, 240);
+      setTimeout(() => introShutter.classList.add('is-done'), 760);
+    };
 
     swarm?.start(720);
+    setTimeout(openShutter, 900);
 
     function tickShutter(now) {
-      const p = Math.min(1, (now - start) / dur);
+      if (opened) return;
+      if (start === null) start = now;
+      const p = Math.min(1, Math.max(0, (now - start) / dur));
       const eased = 1 - Math.pow(1 - p, 3);
       if (fill) fill.style.transform = `scaleX(${eased.toFixed(4)})`;
       if (pct) pct.textContent = `${String(Math.round(eased * 100)).padStart(2, '0')}%`;
       if (p < 1) {
         requestAnimationFrame(tickShutter);
       } else {
-        introShutter.classList.add('is-open');
-        document.body.classList.add('loaded');
-        setTimeout(animateCounters, 240);
-        setTimeout(() => introShutter.classList.add('is-done'), 760);
+        openShutter();
       }
     }
     requestAnimationFrame(tickShutter);
@@ -1967,17 +1979,40 @@ document.querySelectorAll('.rebuild-btn, .mobile-rebuild-btn').forEach((btn) => 
 });
 
 /* -------------------------------------------------------------------------- */
-/*  Theme Toggle with View Transitions Radial Ripple                          */
+/*  Hanging Lamp Pull-Cord Toggle (Spring Physics + Bulb Light Bloom)         */
 /* -------------------------------------------------------------------------- */
 const themeButtons = document.querySelectorAll('.theme-toggle');
 const themeLabel = document.querySelector('.theme-label');
+const lampWidget = document.getElementById('lamp-widget');
+const lampCordPath = document.getElementById('lamp-cord-path');
+const lampBeadGroup = document.getElementById('lamp-bead-group');
+const lampPullHit = document.getElementById('lamp-pull-hit');
+const lampHint = document.getElementById('lamp-hint');
 
 function updateThemeLabel() {
-  if (themeLabel) themeLabel.textContent = root.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
+  const isDark = root.dataset.theme === 'dark';
+  if (themeLabel) themeLabel.textContent = isDark ? 'Light mode' : 'Dark mode';
+  if (lampHint) lampHint.textContent = isDark ? 'Pull for light' : 'Pull for dark';
+  if (lampPullHit) {
+    lampPullHit.setAttribute('aria-pressed', String(!isDark));
+    lampPullHit.setAttribute('aria-label', isDark ? 'Pull lamp cord to turn on light mode' : 'Pull lamp cord to turn on dark mode');
+  }
 }
 
-function toggleTheme(originEvent) {
+function getLampBulbCenter() {
+  const bulb = lampWidget?.querySelector('.lamp-bulb');
+  if (bulb) {
+    const rect = bulb.getBoundingClientRect();
+    if (rect.width > 0) {
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+  }
+  return { x: window.innerWidth - 66, y: 48 };
+}
+
+function toggleTheme(originEvent, fromLamp = false) {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  const bulb = getLampBulbCenter();
   const apply = () => {
     root.dataset.theme = next;
     localStorage.setItem('portfolio-theme', next);
@@ -1985,20 +2020,23 @@ function toggleTheme(originEvent) {
     swarm?.refreshThemeColors();
   };
 
+  if (swarm && !prefersReducedMotion) {
+    const sparkPalette = next === 'light'
+      ? ['#fde08d', '#c9a86a', '#f59e0b', '#18181b']
+      : ['#c9a86a', '#8fd3ff', '#f4f4f6'];
+    swarm.emitSparks(bulb.x, bulb.y + 4, 14, sparkPalette);
+  }
+
   if (!document.startViewTransition || prefersReducedMotion) {
     apply();
     return;
   }
 
-  let x = window.innerWidth / 2;
-  let y = window.innerHeight / 2;
-  if (originEvent && typeof originEvent.clientX === 'number' && (originEvent.clientX || originEvent.clientY)) {
+  let x = bulb.x;
+  let y = bulb.y;
+  if (!fromLamp && originEvent && typeof originEvent.clientX === 'number' && (originEvent.clientX || originEvent.clientY)) {
     x = originEvent.clientX;
     y = originEvent.clientY;
-  } else if (originEvent?.currentTarget?.getBoundingClientRect) {
-    const rect = originEvent.currentTarget.getBoundingClientRect();
-    x = rect.left + rect.width / 2;
-    y = rect.top + rect.height / 2;
   }
 
   const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
@@ -2006,12 +2044,144 @@ function toggleTheme(originEvent) {
   transition.ready.then(() => {
     document.documentElement.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
-      { duration: 560, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
+      { duration: 600, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
     );
   }).catch(() => {});
 }
 
-themeButtons.forEach((button) => button.addEventListener('click', (event) => toggleTheme(event)));
+// Spring-physics hanging pull cord
+const lampState = {
+  restX: 40,
+  restY: 112,
+  x: 40,
+  y: 112,
+  vx: 0,
+  vy: 0,
+  dragging: false,
+  dragStartX: 0,
+  dragStartY: 0,
+  triggeredInDrag: false,
+  pointerId: null
+};
+
+function renderLampCord() {
+  if (!lampCordPath || !lampBeadGroup) return;
+  const ctrlX = 40 + (lampState.x - 40) * 0.42;
+  const ctrlY = 53 + (lampState.y - 53) * 0.52;
+  lampCordPath.setAttribute('d', `M 40 53 Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${lampState.x.toFixed(1)} ${lampState.y.toFixed(1)}`);
+  lampBeadGroup.setAttribute('transform', `translate(${lampState.x.toFixed(1)}, ${lampState.y.toFixed(1)})`);
+}
+
+function tugLampAndToggle() {
+  if (prefersReducedMotion) {
+    toggleTheme(null, true);
+    return;
+  }
+  // Quick physical pull impulse + slight side sway
+  lampState.vy = 420;
+  lampState.vx = (Math.random() > 0.5 ? 1 : -1) * 75;
+  setTimeout(() => toggleTheme(null, true), 90);
+}
+
+if (lampPullHit && lampWidget && !prefersReducedMotion) {
+  let lastLampTime = performance.now();
+  function lampPhysicsLoop(now) {
+    const dt = Math.min(0.04, Math.max(0.001, (now - lastLampTime) / 1000));
+    lastLampTime = now;
+
+    if (!lampState.dragging) {
+      // Damped harmonic spring back to rest with soft pendulum sway
+      const kY = 230;
+      const dampY = 11.5;
+      const kX = 125;
+      const dampX = 5.4;
+
+      const ay = (lampState.restY - lampState.y) * kY - lampState.vy * dampY;
+      const ax = (lampState.restX - lampState.x) * kX - lampState.vx * dampX;
+
+      lampState.vy += ay * dt;
+      lampState.vx += ax * dt;
+      lampState.y += lampState.vy * dt;
+      lampState.x += lampState.vx * dt;
+
+      // Clamp cord so it never goes above the lamp socket
+      if (lampState.y < 76) {
+        lampState.y = 76;
+        lampState.vy = Math.abs(lampState.vy) * 0.35;
+      }
+      renderLampCord();
+    }
+    requestAnimationFrame(lampPhysicsLoop);
+  }
+  requestAnimationFrame(lampPhysicsLoop);
+
+  lampPullHit.addEventListener('pointerenter', () => {
+    if (!lampState.dragging) {
+      lampState.vx += 42;
+      lampState.vy += 30;
+    }
+  });
+
+  lampPullHit.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    lampState.dragging = true;
+    lampState.triggeredInDrag = false;
+    lampState.dragStartX = e.clientX;
+    lampState.dragStartY = e.clientY;
+    lampState.pointerId = e.pointerId;
+    lampWidget.classList.add('is-pulling');
+    lampPullHit.setPointerCapture?.(e.pointerId);
+  });
+
+  lampPullHit.addEventListener('pointermove', (e) => {
+    if (!lampState.dragging) return;
+    const rawDx = e.clientX - lampState.dragStartX;
+    const rawDy = e.clientY - lampState.dragStartY;
+    // Elastic resistance as you pull downward
+    const pullY = rawDy > 0 ? Math.min(46, rawDy * 0.72) : Math.max(-10, rawDy * 0.25);
+    const pullX = Math.max(-24, Math.min(24, rawDx * 0.55));
+    lampState.x = lampState.restX + pullX;
+    lampState.y = lampState.restY + pullY;
+    renderLampCord();
+
+    if (!lampState.triggeredInDrag && pullY >= 24) {
+      lampState.triggeredInDrag = true;
+      toggleTheme(null, true);
+    }
+  });
+
+  const releaseLamp = (e) => {
+    if (!lampState.dragging) return;
+    const moved = Math.hypot(e.clientX - lampState.dragStartX, e.clientY - lampState.dragStartY);
+    lampState.dragging = false;
+    lampWidget.classList.remove('is-pulling');
+    if (lampState.pointerId !== null) {
+      lampPullHit.releasePointerCapture?.(lampState.pointerId);
+      lampState.pointerId = null;
+    }
+    if (!lampState.triggeredInDrag && moved < 10) {
+      // Quick click/tap performs a snappy pull-down tug and toggles
+      tugLampAndToggle();
+    } else {
+      // Elastic recoil snap upward
+      lampState.vy = -180;
+    }
+  };
+
+  lampPullHit.addEventListener('pointerup', releaseLamp);
+  lampPullHit.addEventListener('pointercancel', releaseLamp);
+  lampPullHit.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      tugLampAndToggle();
+    }
+  });
+} else if (lampPullHit) {
+  lampPullHit.addEventListener('click', () => toggleTheme(null, true));
+}
+
+themeButtons.forEach((button) => button.addEventListener('click', () => tugLampAndToggle()));
 updateThemeLabel();
 
 /* -------------------------------------------------------------------------- */
@@ -2632,9 +2802,9 @@ paletteInput.addEventListener('input', () => {
 });
 
 palette.querySelectorAll('a').forEach((link) => link.addEventListener('click', closePalette));
-palette.querySelector('[data-command="theme"]')?.addEventListener('click', (event) => {
+palette.querySelector('[data-command="theme"]')?.addEventListener('click', () => {
   closePalette();
-  toggleTheme(event);
+  tugLampAndToggle();
 });
 palette.querySelector('[data-command="rebuild"]')?.addEventListener('click', () => {
   closePalette();
