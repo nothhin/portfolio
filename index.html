@@ -93,25 +93,54 @@
   <canvas id="swarm" aria-hidden="true"></canvas>
   <div class="scroll-progress" aria-hidden="true"></div>
   <div class="ambient-spotlight" aria-hidden="true"></div>
+  <div class="editorial-grain" aria-hidden="true"></div>
 
-  <!-- Hanging Lamp Pull-Cord Theme Toggle -->
+  <!-- Hanging Lamp Pull-Cord Theme Toggle (with pivoting shade & swinging light cone) -->
   <div class="lamp-widget" id="lamp-widget">
-    <div class="lamp-glow" aria-hidden="true"></div>
-    <svg class="lamp-svg" viewBox="0 0 80 156" width="80" height="156" aria-hidden="true">
-      <line class="lamp-stem" x1="40" y1="0" x2="40" y2="20" />
-      <path class="lamp-shade" d="M24 38 C24 26 31 20 40 20 C49 20 56 26 56 38 L62 46 L18 46 Z" />
-      <ellipse class="lamp-rim" cx="40" cy="46" rx="22" ry="3.2" />
-      <circle class="lamp-bulb" cx="40" cy="48" r="6.5" />
-      <path class="lamp-cord" id="lamp-cord-path" d="M 40 53 Q 40 84 40 112" />
-      <g class="lamp-bead-group" id="lamp-bead-group" transform="translate(40, 112)">
-        <circle class="lamp-bead-ring" cx="0" cy="0" r="8.5" />
-        <circle class="lamp-bead" cx="0" cy="0" r="5" />
-        <circle class="lamp-bead-shine" cx="-1.6" cy="-1.6" r="1.4" />
-      </g>
-    </svg>
+    <div class="lamp-swing-rig" id="lamp-swing-rig">
+      <div class="lamp-glow" aria-hidden="true"></div>
+      <svg class="lamp-svg" viewBox="0 0 80 156" width="80" height="156" aria-hidden="true">
+        <line class="lamp-stem" x1="40" y1="0" x2="40" y2="20" />
+        <path class="lamp-shade" d="M24 38 C24 26 31 20 40 20 C49 20 56 26 56 38 L62 46 L18 46 Z" />
+        <ellipse class="lamp-rim" cx="40" cy="46" rx="22" ry="3.2" />
+        <circle class="lamp-bulb" cx="40" cy="48" r="6.5" />
+        <path class="lamp-cord" id="lamp-cord-path" d="M 40 53 Q 40 84 40 112" />
+        <g class="lamp-bead-group" id="lamp-bead-group" transform="translate(40, 112)">
+          <circle class="lamp-bead-ring" cx="0" cy="0" r="8.5" />
+          <circle class="lamp-bead" cx="0" cy="0" r="5" />
+          <circle class="lamp-bead-shine" cx="-1.6" cy="-1.6" r="1.4" />
+        </g>
+      </svg>
+    </div>
     <button class="lamp-pull-hit" id="lamp-pull-hit" type="button" aria-label="Pull lamp cord to switch color theme" title="Pull cord to switch theme">
       <span class="lamp-hint" id="lamp-hint">Pull cord</span>
     </button>
+  </div>
+
+  <!-- Interactive Vertical Section Ruler (Desktop Minimap) -->
+  <aside class="section-ruler" id="section-ruler" aria-label="Section minimap">
+    <button class="ruler-tick active" data-target="#home" data-label="01 Home" type="button" aria-label="Jump to Home"><i></i><span>01 Home</span></button>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <button class="ruler-tick" data-target="#work" data-label="02 Work" type="button" aria-label="Jump to Selected Work"><i></i><span>02 Work</span></button>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <button class="ruler-tick" data-target="#about" data-label="03 About" type="button" aria-label="Jump to About"><i></i><span>03 About</span></button>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <button class="ruler-tick" data-target="#experience" data-label="04 Experience" type="button" aria-label="Jump to Experience"><i></i><span>04 Experience</span></button>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <button class="ruler-tick" data-target="#notes" data-label="05 Notes" type="button" aria-label="Jump to Notes"><i></i><span>05 Notes</span></button>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <span class="ruler-minor" aria-hidden="true"><i></i></span>
+    <button class="ruler-tick" data-target="#contact" data-label="06 Contact" type="button" aria-label="Jump to Contact"><i></i><span>06 Contact</span></button>
+  </aside>
+
+  <!-- Floating Velocity-Tilted Notes Thumbnail Preview -->
+  <div class="note-preview" id="note-preview" aria-hidden="true">
+    <img id="note-preview-img" src="assets/projects/savervet-distribution.png" alt="">
+    <span id="note-preview-cap">SaverVet Distribution</span>
   </div>
 
   <a class="skip-link" href="#main">Skip to content</a>
@@ -131,7 +160,7 @@
       </div>
     </nav>
     <div class="sidebar-bottom">
-      <div class="availability"><i></i> Available for work</div>
+      <div class="availability" id="status-ticker"><i></i><span class="status-text">Available for work</span></div>
       <button class="theme-toggle" type="button" aria-label="Switch color theme">
         <span class="theme-icon" aria-hidden="true">◐</span>
         <span class="theme-label">Theme</span>
@@ -139,6 +168,7 @@
       <button class="command-open" type="button" aria-label="Open quick navigation"><span>⌘</span> Quick nav <kbd>K</kbd></button>
       <button class="rebuild-btn" type="button" title="Tear the page down and let the cursor swarm rebuild it"><span>↻</span> Rebuild <kbd>R</kbd></button>
       <button class="xray-btn" type="button" aria-pressed="false" title="Toggle live CAD wireframe blueprint mode"><span>⊞</span> Wireframe <kbd>X</kbd></button>
+      <button class="sound-btn" type="button" aria-pressed="false" title="Toggle tactile micro-sound effects"><span>♪</span> Sound <kbd>M</kbd></button>
       <div class="coord-hud" aria-hidden="true"><span>X 0000</span><span>Y 0000</span></div>
       <p>Based in the Philippines<br><a class="phone-link" href="tel:+639302374431">0930 237 4431</a></p>
     </div>
@@ -169,6 +199,8 @@
 
   <main id="main">
     <section class="hero" id="home">
+      <div class="sunlight-caustics" aria-hidden="true"></div>
+      <div class="hero-blob" id="hero-blob" aria-hidden="true"></div>
       <canvas class="hero-matrix" id="hero-matrix" aria-hidden="true"></canvas>
       <p class="eyebrow" data-b="t">
         <span class="eyebrow-tag">Hello, I’m Welmar</span>
@@ -249,6 +281,7 @@
             <div><span class="project-number">01</span><h2>InternTrack</h2></div>
             <p>University OJT &amp; internship management platform</p>
             <div class="project-card-actions">
+              <button class="card-flip-btn" type="button" data-flip-card aria-pressed="false" title="Flip card to inspect architecture">&lt;/&gt;</button>
               <button class="card-action-btn" type="button" data-open-modal="interntrack">Details</button>
               <a class="card-action-link" href="https://ojtfcis.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit InternTrack live site">Live <span aria-hidden="true">↗</span></a>
             </div>
@@ -278,6 +311,7 @@
             <div><span class="project-number">02</span><h2>SaverVet Distribution</h2></div>
             <p>Hybrid B2C &amp; B2B veterinary supply storefront</p>
             <div class="project-card-actions">
+              <button class="card-flip-btn" type="button" data-flip-card aria-pressed="false" title="Flip card to inspect architecture">&lt;/&gt;</button>
               <button class="card-action-btn" type="button" data-open-modal="savervet">Details</button>
               <a class="card-action-link" href="https://savervet.ph/" target="_blank" rel="noopener noreferrer" aria-label="Visit SaverVet Distribution live site">Live <span aria-hidden="true">↗</span></a>
             </div>
@@ -306,6 +340,7 @@
             <div><span class="project-number">03</span><h2>SnowAZ Staycation</h2></div>
             <p>Direct-booking and property operations system</p>
             <div class="project-card-actions">
+              <button class="card-flip-btn" type="button" data-flip-card aria-pressed="false" title="Flip card to inspect architecture">&lt;/&gt;</button>
               <button class="card-action-btn" type="button" data-open-modal="snowaz-staycation">Details</button>
               <a class="card-action-link" href="https://snowaz-staycation.vercel.app/#availability" target="_blank" rel="noopener noreferrer" aria-label="Visit SnowAZ Staycation live site">Live <span aria-hidden="true">↗</span></a>
             </div>
@@ -331,6 +366,7 @@
             <div><span class="project-number">04</span><h2>SnowAZ Car Rental</h2></div>
             <p>Vehicle booking and rental operations system</p>
             <div class="project-card-actions">
+              <button class="card-flip-btn" type="button" data-flip-card aria-pressed="false" title="Flip card to inspect architecture">&lt;/&gt;</button>
               <button class="card-action-btn" type="button" data-open-modal="snowaz-car-rental">Details</button>
               <a class="card-action-link" href="https://snowaz-car-rental.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Visit SnowAZ Car Rental live site">Live <span aria-hidden="true">↗</span></a>
             </div>
@@ -357,6 +393,7 @@
             <div><span class="project-number">05</span><h2>AbangBus</h2></div>
             <p>Mobile transit tracking application</p>
             <div class="project-card-actions">
+              <button class="card-flip-btn" type="button" data-flip-card aria-pressed="false" title="Flip card to inspect architecture">&lt;/&gt;</button>
               <button class="card-action-btn" type="button" data-open-modal="abangbus">Details</button>
               <a class="card-action-link" href="https://github.com/Welmar6627/abangbus" target="_blank" rel="noopener noreferrer" aria-label="View AbangBus on GitHub">Repo <span aria-hidden="true">↗</span></a>
             </div>
@@ -383,6 +420,7 @@
             <div><span class="project-number">06</span><h2>UncleWorks Kitchen</h2></div>
             <p>Mobile-first ordering and kitchen management</p>
             <div class="project-card-actions">
+              <button class="card-flip-btn" type="button" data-flip-card aria-pressed="false" title="Flip card to inspect architecture">&lt;/&gt;</button>
               <button class="card-action-btn" type="button" data-open-modal="uncleworks-kitchen">Details</button>
               <a class="card-action-link" href="https://uncleworks-kitchen.allankey444.workers.dev/" target="_blank" rel="noopener noreferrer" aria-label="Visit UncleWorks Kitchen live site">Live <span aria-hidden="true">↗</span></a>
             </div>
@@ -408,6 +446,7 @@
             <div><span class="project-number">07</span><h2>Voting System</h2></div>
             <p>Console election management program</p>
             <div class="project-card-actions">
+              <button class="card-flip-btn" type="button" data-flip-card aria-pressed="false" title="Flip card to inspect architecture">&lt;/&gt;</button>
               <button class="card-action-btn" type="button" data-open-modal="voting-system">Details</button>
               <a class="card-action-link" href="https://github.com/Welmar6627/Code-Project" target="_blank" rel="noopener noreferrer" aria-label="View Voting System on GitHub">Repo <span aria-hidden="true">↗</span></a>
             </div>
@@ -445,8 +484,18 @@
             <div><dt>Approach</dt><dd>Scope, interface design, full-stack build, launch</dd></div>
             <div><dt>Currently</dt><dd>Shipping client platforms and university software</dd></div>
           </dl>
-          <div class="capabilities" data-b="t">
-            <span>Web design</span><span>Front-end</span><span>Full-stack</span><span>B2B / E-commerce</span><span>AI agentic coding</span>
+          <div class="capabilities-stage" id="capabilities-stage" data-b="t">
+            <div class="capabilities" id="capabilities-pills">
+              <span>Web design</span><span>Front-end</span><span>Full-stack</span><span>B2B / E-commerce</span><span>AI agentic coding</span>
+            </div>
+            <button class="gravity-btn" id="gravity-btn" type="button" title="Drop pills with 2D physics (G)">↓ Drop</button>
+          </div>
+          <div class="signature-block" aria-label="Welmar autograph">
+            <svg class="signature-svg" id="signature-svg" viewBox="0 0 260 68" width="210" height="55" aria-hidden="true">
+              <path class="signature-path" d="M 12 46 C 18 22 24 14 28 42 C 32 54 38 22 44 16 C 48 34 50 48 58 34 C 66 20 74 20 76 30 C 78 38 66 42 64 34 C 62 24 76 22 86 38 C 92 46 102 10 106 14 C 108 26 98 46 108 42 C 116 38 122 24 126 32 C 128 38 124 44 132 30 C 138 22 142 36 146 38 C 150 40 156 22 162 32 C 166 40 174 42 184 30 C 190 22 198 22 196 34 C 194 42 184 40 184 32 C 184 26 196 28 202 38 C 208 44 214 26 222 24 C 228 22 232 28 242 26" />
+              <path class="signature-flourish" d="M 16 56 Q 124 48 246 54" />
+            </svg>
+            <span>Welmar Batoto · 2026</span>
           </div>
         </div>
       </div>
@@ -506,11 +555,11 @@
         </div>
       </div>
       <div class="note-list" data-b="box">
-        <a href="https://savervet.ph/" target="_blank" rel="noopener noreferrer"><time>2026.12</time><h3>SaverVet Distribution: hybrid B2C storefront and B2B clinic portal</h3><span>View live ↗</span></a>
-        <a href="https://ojtfcis.com/" target="_blank" rel="noopener noreferrer"><time>2026.11</time><h3>InternTrack: production OJT management system for SLSU</h3><span>View live ↗</span></a>
-        <a href="https://snowaz-staycation.vercel.app/#availability" target="_blank" rel="noopener noreferrer"><time>2026.08</time><h3>SnowAZ Staycation: live reservations and property operations</h3><span>View live ↗</span></a>
-        <a href="https://snowaz-car-rental.vercel.app/" target="_blank" rel="noopener noreferrer"><time>2026.08</time><h3>SnowAZ Car Rental: fleet booking and admin workflows</h3><span>View live ↗</span></a>
-        <a href="https://github.com/Welmar6627/abangbus" target="_blank" rel="noopener noreferrer"><time>2026.07</time><h3>AbangBus: secure realtime transit architecture</h3><span>View repo ↗</span></a>
+        <a href="https://savervet.ph/" data-preview="assets/projects/savervet-distribution.png" data-title="SaverVet Distribution" target="_blank" rel="noopener noreferrer"><time>2026.12</time><h3>SaverVet Distribution: hybrid B2C storefront and B2B clinic portal</h3><span>View live ↗</span></a>
+        <a href="https://ojtfcis.com/" data-preview="assets/projects/interntrack.png" data-title="InternTrack · SLSU" target="_blank" rel="noopener noreferrer"><time>2026.11</time><h3>InternTrack: production OJT management system for SLSU</h3><span>View live ↗</span></a>
+        <a href="https://snowaz-staycation.vercel.app/#availability" data-preview="assets/projects/snowaz-staycation.png" data-title="SnowAZ Staycation" target="_blank" rel="noopener noreferrer"><time>2026.08</time><h3>SnowAZ Staycation: live reservations and property operations</h3><span>View live ↗</span></a>
+        <a href="https://snowaz-car-rental.vercel.app/" data-preview="assets/projects/snowaz-car-rental.png" data-title="SnowAZ Car Rental" target="_blank" rel="noopener noreferrer"><time>2026.08</time><h3>SnowAZ Car Rental: fleet booking and admin workflows</h3><span>View live ↗</span></a>
+        <a href="https://github.com/Welmar6627/abangbus" data-preview="assets/projects/abangbus.png" data-title="AbangBus Mobile" target="_blank" rel="noopener noreferrer"><time>2026.07</time><h3>AbangBus: secure realtime transit architecture</h3><span>View repo ↗</span></a>
       </div>
     </section>
 
@@ -706,6 +755,8 @@
         <a href="assets/Welmar-Batoto-Resume.pdf" target="_blank" rel="noopener noreferrer" data-keywords="resume cv download education skills"><span>CV</span>View resume<kbd>↵</kbd></a>
         <button type="button" data-command="rebuild" data-keywords="rebuild swarm cursors animation replay"><span>↻</span>Rebuild with cursor swarm<kbd>R</kbd></button>
         <button type="button" data-command="xray" data-keywords="wireframe blueprint cad xray grid inspect"><span>⊞</span>Toggle wireframe blueprint<kbd>X</kbd></button>
+        <button type="button" data-command="sound" data-keywords="sound audio synth clicks mute unmute"><span>♪</span>Toggle tactile micro-sounds<kbd>M</kbd></button>
+        <button type="button" data-command="gravity" data-keywords="gravity drop physics pills easter egg"><span>↓</span>Drop tech pills (physics)<kbd>G</kbd></button>
         <button type="button" data-command="copy-email" data-keywords="copy email gmail mailto contact"><span>@</span>Copy email address<kbd>C</kbd></button>
         <button type="button" data-command="theme" data-keywords="theme dark light mode appearance"><span>◐</span>Switch color theme<kbd>T</kbd></button>
       </div>

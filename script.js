@@ -3,6 +3,91 @@ const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matc
 const isFinePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /* -------------------------------------------------------------------------- */
+/*  Tactile Micro-Sound Synth (Pure Web Audio API, off by default)            */
+/* -------------------------------------------------------------------------- */
+const soundEngine = {
+  enabled: false,
+  ctx: null,
+  ensure() {
+    if (!this.enabled) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.ctx) this.ctx = new AudioCtx();
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return this.ctx;
+  },
+  playTick(freq = 640, gainPeak = 0.035) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.45, now + 0.045);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gainPeak, now + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  },
+  playLampClick(turningOn) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.048].forEach((offset, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      const f = i === 0 ? (turningOn ? 920 : 620) : (turningOn ? 1280 : 480);
+      osc.frequency.setValueAtTime(f, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.4, now + offset + 0.04);
+      g.gain.setValueAtTime(0.0001, now + offset);
+      g.gain.linearRampToValueAtTime(0.06, now + offset + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.045);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.05);
+    });
+  },
+  playChime() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const t = now + i * 0.065;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.04, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.45);
+    });
+  },
+  playPop() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 0.075);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.05, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+};
+
+/* -------------------------------------------------------------------------- */
 /*  Project Case Study Data (All 7 Systems)                                   */
 /* -------------------------------------------------------------------------- */
 const PROJECTS = [
@@ -373,6 +458,11 @@ class CursorSwarm {
     this.ripples = [];
     this.sparks = [];
     this.fireworks = [];
+    this.drawStrokes = [];
+    this.activeStroke = null;
+    this.floatingKeys = [];
+    this.marquee = null;
+    this.marqueeHits = [];
     this.recentClicks = [];
     this.shakeHistory = [];
     this.heart = null;
@@ -473,6 +563,9 @@ class CursorSwarm {
     this.heart = null;
     this.loveWord = null;
     this.tornado = null;
+    this.drawStrokes = [];
+    this.activeStroke = null;
+    this.clearMarquee();
     this.tasks.slice().forEach((task) => this.endTask(task));
     this.queue.length = 0;
     this.items.forEach((item) => {
@@ -553,10 +646,89 @@ class CursorSwarm {
     });
   }
 
+  clearMarquee() {
+    this.marquee = null;
+    this.marqueeHits.forEach((el) => el.classList.remove('is-marquee-hit'));
+    this.marqueeHits = [];
+  }
+
+  spawnFloatingKey(char) {
+    if (this.isStatic) return;
+    const x = this.mouse ? this.mouse.x + (Math.random() - 0.5) * 34 : this.W * 0.5 + (Math.random() - 0.5) * 80;
+    const y = this.mouse ? this.mouse.y - 16 : this.H * 0.45;
+    const pal = this.palette();
+    this.floatingKeys.push({
+      char,
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 26,
+      vy: -42 - Math.random() * 28,
+      life: 0,
+      maxLife: 1.05,
+      col: pal[Math.floor(Math.random() * pal.length)]
+    });
+  }
+
+  triggerWordCelebration(text, badgeLabel, accentColor, cx, cy) {
+    if (this.isStatic) return;
+    this.heart = null;
+    this.tornado = null;
+    this.holding = false;
+    this.holdTime = 0;
+    const boxW = this.W < 700 ? Math.min(this.W - 36, 300) : Math.max(360, text.length * 36 + 60);
+    const boxH = this.W < 700 ? 86 : 110;
+    const px = Math.min(this.W - boxW / 2 - 20, Math.max(boxW / 2 + 20, cx));
+    const py = Math.min(this.H - boxH / 2 - 24, Math.max(boxH / 2 + 24, cy));
+    const sparkles = Array.from({ length: 16 }, (_, i) => ({
+      ang: (i / 16) * Math.PI * 2 + Math.random() * 0.3,
+      dist: 0.55 + Math.random() * 0.65,
+      size: 1.5 + Math.random() * 2.2,
+      phase: Math.random() * Math.PI * 2
+    }));
+    this.loveWord = {
+      text,
+      badge: badgeLabel,
+      accent: accentColor,
+      x: px,
+      y: py,
+      w: boxW,
+      h: boxH,
+      t: 0,
+      duration: 4.8,
+      sparkles
+    };
+    this.ripples.push({ x: px, y: py, r: 14, alpha: 0.85, color: accentColor });
+    soundEngine.playChime();
+  }
+
   onPointer(e) {
     const now = performance.now();
     this.mouse = { x: e.clientX, y: e.clientY, t: now };
+
+    // Shift + Drag: Live Cursor-Swarm Drawing Pad
+    if (this.activeStroke) {
+      const pts = this.activeStroke.points;
+      const last = pts[pts.length - 1];
+      if (!last || Math.hypot(e.clientX - last.x, e.clientY - last.y) >= 6) {
+        pts.push({ x: e.clientX, y: e.clientY });
+      }
+      return;
+    }
+
+    // Upgrade drag into Figma Rubber-Band Selection Marquee once moved >= 14px
     if (this.holding) {
+      const moved = Math.hypot(e.clientX - this.holdPos.x, e.clientY - this.holdPos.y);
+      if (this.marquee) {
+        this.marquee.x2 = e.clientX;
+        this.marquee.y2 = e.clientY;
+        this.updateMarqueeHits();
+        return;
+      }
+      if (moved >= 14 && this.holdTime < 0.25) {
+        this.marquee = { x1: this.holdPos.x, y1: this.holdPos.y, x2: e.clientX, y2: e.clientY };
+        this.updateMarqueeHits();
+        return;
+      }
       this.holdPos.x = e.clientX;
       this.holdPos.y = e.clientY;
     }
@@ -584,18 +756,51 @@ class CursorSwarm {
           const cy = Math.min(this.H - 120, Math.max(120, e.clientY));
           this.tornado = { x: cx, y: cy, t: 0, duration: 2.5 };
           this.ripples.push({ x: cx, y: cy, r: 12, alpha: 0.72 });
+          soundEngine.playPop();
         }
       }
     }
+  }
+
+  updateMarqueeHits() {
+    if (!this.marquee) return;
+    const left = Math.min(this.marquee.x1, this.marquee.x2);
+    const right = Math.max(this.marquee.x1, this.marquee.x2);
+    const top = Math.min(this.marquee.y1, this.marquee.y2);
+    const bottom = Math.max(this.marquee.y1, this.marquee.y2);
+
+    this.marqueeHits.forEach((el) => el.classList.remove('is-marquee-hit'));
+    this.marqueeHits = [];
+    document.querySelectorAll('.project-card:not(.filtered-out), .services article, .now-card, .principles, .hero-stats > div').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.right >= left && r.left <= right && r.bottom >= top && r.top <= bottom) {
+        el.classList.add('is-marquee-hit');
+        this.marqueeHits.push(el);
+      }
+    });
   }
 
   onPointerDown(e) {
     if (this.isStatic || e.button !== 0) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, .project-modal, .command-palette, .lamp-widget')) return;
 
-    // Micro-spark burst when clicking interactive buttons or links
+    // Shift + Drag: Drawing Pad mode
+    if (e.shiftKey) {
+      this.activeStroke = {
+        points: [{ x: e.clientX, y: e.clientY }],
+        age: 0,
+        maxAge: 3.6,
+        col: this.isDark() ? '#c9a86a' : '#18181b'
+      };
+      this.drawStrokes.push(this.activeStroke);
+      soundEngine.playTick(760, 0.025);
+      return;
+    }
+
+    // Micro-spark burst & tactile tick when clicking interactive buttons or links
     if (e.target instanceof Element && e.target.closest('button, a.card-action-link, a.arrow-link, a.call-button, a.resume-button, a.contact-cta')) {
       this.emitSparks(e.clientX, e.clientY, 11);
+      soundEngine.playTick();
     }
 
     const now = performance.now();
@@ -613,26 +818,12 @@ class CursorSwarm {
       this.holdTime = 0;
       this.launchFireworks(e.clientX, e.clientY);
       this.ripples.push({ x: e.clientX, y: e.clientY, r: 18, alpha: 0.9, color: '#c9a86a' });
+      soundEngine.playPop();
       return;
     }
 
     if (this.recentClicks.length === 4) {
-      this.heart = null;
-      this.tornado = null;
-      this.holding = false;
-      this.holdTime = 0;
-      const boxW = this.W < 700 ? Math.min(this.W - 36, 300) : 390;
-      const boxH = this.W < 700 ? 86 : 108;
-      const cx = Math.min(this.W - boxW / 2 - 20, Math.max(boxW / 2 + 20, e.clientX));
-      const cy = Math.min(this.H - boxH / 2 - 24, Math.max(boxH / 2 + 24, e.clientY));
-      const sparkles = Array.from({ length: 14 }, (_, i) => ({
-        ang: (i / 14) * Math.PI * 2 + Math.random() * 0.3,
-        dist: 0.55 + Math.random() * 0.65,
-        size: 1.5 + Math.random() * 2.2,
-        phase: Math.random() * Math.PI * 2
-      }));
-      this.loveWord = { text: 'I love you', x: cx, y: cy, w: boxW, h: boxH, t: 0, duration: 4.8, sparkles };
-      this.ripples.push({ x: cx, y: cy, r: 14, alpha: 0.85, color: '#ff6b8b' });
+      this.triggerWordCelebration('I love you', '4× CLICK · LOVE', '#ff6b8b', e.clientX, e.clientY);
       return;
     }
 
@@ -646,9 +837,11 @@ class CursorSwarm {
       const cy = Math.min(this.H - pad, Math.max(pad, e.clientY));
       this.heart = { x: cx, y: cy, t: 0, duration: 4.0, scale: this.W < 700 ? 3.8 : 5.4 };
       this.ripples.push({ x: cx, y: cy, r: 10, alpha: 0.78, color: '#ff6b8b' });
+      soundEngine.playChime();
       return;
     }
 
+    if (e.target instanceof Element && e.target.closest('button, a')) return;
     this.holding = true;
     this.holdTime = 0;
     this.holdPos = { x: e.clientX, y: e.clientY };
@@ -656,6 +849,19 @@ class CursorSwarm {
   }
 
   onPointerUp() {
+    if (this.activeStroke) {
+      this.activeStroke = null;
+      return;
+    }
+    if (this.marquee) {
+      if (this.marqueeHits.length) {
+        soundEngine.playTick(880, 0.03);
+      }
+      this.clearMarquee();
+      this.holding = false;
+      this.holdTime = 0;
+      return;
+    }
     if (!this.holding) return;
     const charged = this.holdTime > 0.16;
     const { x, y } = this.holdPos;
@@ -663,6 +869,7 @@ class CursorSwarm {
     this.holdTime = 0;
     if (charged) {
       this.ripples.push({ x, y, r: 16, alpha: 0.8 });
+      soundEngine.playPop();
     }
     const radius = charged ? 380 : 240;
     const strength = charged ? 16 : 9.5;
@@ -969,8 +1176,9 @@ class CursorSwarm {
     const targetConstellation = isIdleCalm && pointerIdle ? 1 : 0;
     this.constellationAlpha += (targetConstellation - this.constellationAlpha) * (1 - Math.exp(-3.5 * dt));
 
-    const freeForSpecial = this.loveWord || this.heart || this.tornado || this.orbitEl ? this.freeAgents() : [];
+    const freeForSpecial = this.loveWord || this.heart || this.tornado || this.orbitEl || this.drawStrokes.length ? this.freeAgents() : [];
     const orbitRect = this.orbitEl ? this.orbitEl.getBoundingClientRect() : null;
+    const latestStroke = this.drawStrokes.length ? this.drawStrokes[this.drawStrokes.length - 1] : null;
 
     agents.forEach((agent) => {
       let ax = 0;
@@ -1069,7 +1277,20 @@ class CursorSwarm {
         const speed = Math.min(17, dist * 0.22);
         ax = ((dx / dist) * speed - agent.vx) * 0.35;
         ay = ((dy / dist) * speed - agent.vy) * 0.35;
-      } else if (this.holding && this.holdTime > 0.1) {
+      } else if (latestStroke && latestStroke.points.length > 2) {
+        // Cursors smoothly chase along the Shift+Drag chalk drawing
+        const pts = latestStroke.points;
+        const idx = freeForSpecial.indexOf(agent);
+        const total = Math.max(1, freeForSpecial.length);
+        const pos = ((idx / total + sec * 0.28) % 1) * (pts.length - 1);
+        const pt = pts[Math.floor(pos)] || pts[pts.length - 1];
+        const dx = pt.x - agent.x;
+        const dy = pt.y - agent.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const speed = Math.min(18, dist * 0.24);
+        ax = ((dx / dist) * speed - agent.vx) * 0.36;
+        ay = ((dy / dist) * speed - agent.vy) * 0.36;
+      } else if (this.holding && !this.marquee && this.holdTime > 0.14) {
         // Hold-to-vortex orbital gravity well around the pointer
         const dx = this.holdPos.x - agent.x;
         const dy = this.holdPos.y - agent.y;
@@ -1154,6 +1375,28 @@ class CursorSwarm {
       sp.x += sp.vx * dt;
       sp.y += sp.vy * dt;
       sp.rot += dt * 5;
+    }
+
+    // Update Shift+Drag chalk drawing strokes
+    for (let i = this.drawStrokes.length - 1; i >= 0; i--) {
+      const st = this.drawStrokes[i];
+      if (st !== this.activeStroke) {
+        st.age += dt;
+        if (st.age >= st.maxAge) this.drawStrokes.splice(i, 1);
+      }
+    }
+
+    // Update floating typewriter echo letters
+    for (let i = this.floatingKeys.length - 1; i >= 0; i--) {
+      const fk = this.floatingKeys[i];
+      fk.life += dt;
+      if (fk.life >= fk.maxLife) {
+        this.floatingKeys.splice(i, 1);
+        continue;
+      }
+      fk.x += fk.vx * dt;
+      fk.y += fk.vy * dt;
+      fk.vy *= Math.exp(-1.5 * dt);
     }
 
     // Update 5-click Fireworks bursts
@@ -1269,7 +1512,9 @@ class CursorSwarm {
     const { cx } = this;
     const dark = this.isDark();
 
-    const agentColor = !agent.task && (this.heart || this.loveWord) ? '#ff6b8b' : agent.col;
+    const agentColor = !agent.task && this.loveWord
+      ? (this.loveWord.accent || '#ff6b8b')
+      : (!agent.task && this.heart ? '#ff6b8b' : agent.col);
 
     // Silky faded motion ribbon behind moving cursors
     if (agent.trail.length > 2 && !agent.beam) {
@@ -1380,7 +1625,7 @@ class CursorSwarm {
   }
 
   drawVortexHud() {
-    if (!this.holding || this.holdTime <= 0.1) return;
+    if (!this.holding || this.marquee || this.holdTime <= 0.14) return;
     const { cx } = this;
     const { x, y } = this.holdPos;
     const dark = this.isDark();
@@ -1427,7 +1672,7 @@ class CursorSwarm {
     const left = lw.x - lw.w / 2;
     const top = lw.y - lw.h / 2;
 
-    const accent = '#ff6b8b';
+    const accent = lw.accent || '#ff6b8b';
     const surfaceBg = dark ? 'rgba(14, 12, 16, 0.88)' : 'rgba(255, 255, 255, 0.92)';
     const handleFill = dark ? '#0b0b0e' : '#ffffff';
 
@@ -1453,7 +1698,7 @@ class CursorSwarm {
     });
 
     // Floating dimension badge
-    const badge = '4× CLICK · LOVE';
+    const badge = lw.badge || '4× CLICK · LOVE';
     cx.font = '500 10px "Geist Mono", monospace';
     const bw = cx.measureText(badge).width;
     cx.fillStyle = accent;
@@ -1627,6 +1872,70 @@ class CursorSwarm {
     });
   }
 
+  drawDrawStrokesAndMarquee() {
+    const { cx } = this;
+
+    // Shift+Drag chalk drawing pad strokes
+    this.drawStrokes.forEach((st) => {
+      if (st.points.length < 2) return;
+      const alpha = st === this.activeStroke ? 0.88 : Math.max(0, 1 - st.age / st.maxAge) * 0.85;
+      cx.save();
+      cx.globalAlpha = alpha;
+      cx.strokeStyle = st.col;
+      cx.lineWidth = 2.4;
+      cx.lineCap = 'round';
+      cx.lineJoin = 'round';
+      cx.beginPath();
+      st.points.forEach((pt, idx) => {
+        if (idx === 0) cx.moveTo(pt.x, pt.y);
+        else cx.lineTo(pt.x, pt.y);
+      });
+      cx.stroke();
+      cx.restore();
+    });
+
+    // Floating keyboard typewriter echo characters
+    this.floatingKeys.forEach((fk) => {
+      const alpha = Math.max(0, 1 - fk.life / fk.maxLife);
+      cx.save();
+      cx.globalAlpha = alpha * 0.85;
+      cx.font = '500 18px "Geist Mono", monospace';
+      cx.textAlign = 'center';
+      cx.strokeStyle = fk.col;
+      cx.lineWidth = 1;
+      cx.strokeText(fk.char, fk.x, fk.y);
+      cx.restore();
+    });
+
+    // Figma Rubber-Band Selection Marquee Box
+    if (this.marquee) {
+      const x = Math.min(this.marquee.x1, this.marquee.x2);
+      const y = Math.min(this.marquee.y1, this.marquee.y2);
+      const w = Math.abs(this.marquee.x2 - this.marquee.x1);
+      const h = Math.abs(this.marquee.y2 - this.marquee.y1);
+      const dark = this.isDark();
+      const accent = dark ? '#c9a86a' : '#18181b';
+
+      cx.save();
+      cx.fillStyle = dark ? 'rgba(201, 168, 106, 0.08)' : 'rgba(24, 24, 27, 0.06)';
+      cx.fillRect(x, y, w, h);
+      cx.strokeStyle = accent;
+      cx.lineWidth = 1.2;
+      cx.setLineDash([4, 3]);
+      cx.strokeRect(x + 0.5, y + 0.5, w, h);
+      cx.setLineDash([]);
+
+      const label = `${Math.round(w)} × ${Math.round(h)} · ${this.marqueeHits.length} selected`;
+      cx.font = '500 10px "Geist Mono", monospace';
+      const tw = cx.measureText(label).width;
+      cx.fillStyle = accent;
+      cx.fillRect(x, y + h + 6, tw + 12, 16);
+      cx.fillStyle = dark ? '#111116' : '#ffffff';
+      cx.fillText(label, x + 6, y + h + 17.5);
+      cx.restore();
+    }
+  }
+
   frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
@@ -1636,6 +1945,7 @@ class CursorSwarm {
     cx.clearRect(0, 0, W, H);
     this.drawConstellation();
     this.drawRipples();
+    this.drawDrawStrokesAndMarquee();
     this.drawTornadoOverlay();
     this.drawOrbitHalo();
     this.drawHeartOverlay();
@@ -1984,6 +2294,7 @@ document.querySelectorAll('.rebuild-btn, .mobile-rebuild-btn').forEach((btn) => 
 const themeButtons = document.querySelectorAll('.theme-toggle');
 const themeLabel = document.querySelector('.theme-label');
 const lampWidget = document.getElementById('lamp-widget');
+const lampSwingRig = document.getElementById('lamp-swing-rig');
 const lampCordPath = document.getElementById('lamp-cord-path');
 const lampBeadGroup = document.getElementById('lamp-bead-group');
 const lampPullHit = document.getElementById('lamp-pull-hit');
@@ -2026,6 +2337,7 @@ function toggleTheme(originEvent, fromLamp = false) {
       : ['#c9a86a', '#8fd3ff', '#f4f4f6'];
     swarm.emitSparks(bulb.x, bulb.y + 4, 14, sparkPalette);
   }
+  soundEngine.playLampClick(next === 'light');
 
   if (!document.startViewTransition || prefersReducedMotion) {
     apply();
@@ -2049,7 +2361,7 @@ function toggleTheme(originEvent, fromLamp = false) {
   }).catch(() => {});
 }
 
-// Spring-physics hanging pull cord
+// Spring-physics hanging pull cord + ceiling-pivoting lamp shade swing
 const lampState = {
   restX: 40,
   restY: 112,
@@ -2057,6 +2369,8 @@ const lampState = {
   y: 112,
   vx: 0,
   vy: 0,
+  shadeAngle: 0,
+  shadeVel: 0,
   dragging: false,
   dragStartX: 0,
   dragStartY: 0,
@@ -2070,6 +2384,9 @@ function renderLampCord() {
   const ctrlY = 53 + (lampState.y - 53) * 0.52;
   lampCordPath.setAttribute('d', `M 40 53 Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${lampState.x.toFixed(1)} ${lampState.y.toFixed(1)}`);
   lampBeadGroup.setAttribute('transform', `translate(${lampState.x.toFixed(1)}, ${lampState.y.toFixed(1)})`);
+  if (lampSwingRig) {
+    lampSwingRig.style.transform = `rotate(${lampState.shadeAngle.toFixed(2)}deg)`;
+  }
 }
 
 function tugLampAndToggle() {
@@ -2077,9 +2394,11 @@ function tugLampAndToggle() {
     toggleTheme(null, true);
     return;
   }
-  // Quick physical pull impulse + slight side sway
+  // Quick physical pull impulse + pendulum shade swing
+  const dir = Math.random() > 0.5 ? 1 : -1;
   lampState.vy = 420;
-  lampState.vx = (Math.random() > 0.5 ? 1 : -1) * 75;
+  lampState.vx = dir * 82;
+  lampState.shadeVel += dir * 68;
   setTimeout(() => toggleTheme(null, true), 90);
 }
 
@@ -2104,6 +2423,11 @@ if (lampPullHit && lampWidget && !prefersReducedMotion) {
       lampState.y += lampState.vy * dt;
       lampState.x += lampState.vx * dt;
 
+      // Coupled ceiling-pendulum swing for the lamp shade + light cone
+      const shadeAcc = -lampState.shadeAngle * 42 - lampState.shadeVel * 2.8 + (lampState.x - lampState.restX) * 2.2;
+      lampState.shadeVel += shadeAcc * dt;
+      lampState.shadeAngle += lampState.shadeVel * dt;
+
       // Clamp cord so it never goes above the lamp socket
       if (lampState.y < 76) {
         lampState.y = 76;
@@ -2119,6 +2443,7 @@ if (lampPullHit && lampWidget && !prefersReducedMotion) {
     if (!lampState.dragging) {
       lampState.vx += 42;
       lampState.vy += 30;
+      lampState.shadeVel += 22;
     }
   });
 
@@ -2143,6 +2468,7 @@ if (lampPullHit && lampWidget && !prefersReducedMotion) {
     const pullX = Math.max(-24, Math.min(24, rawDx * 0.55));
     lampState.x = lampState.restX + pullX;
     lampState.y = lampState.restY + pullY;
+    lampState.shadeAngle = Math.max(-18, Math.min(18, -pullX * 0.55));
     renderLampCord();
 
     if (!lampState.triggeredInDrag && pullY >= 24) {
@@ -2164,8 +2490,9 @@ if (lampPullHit && lampWidget && !prefersReducedMotion) {
       // Quick click/tap performs a snappy pull-down tug and toggles
       tugLampAndToggle();
     } else {
-      // Elastic recoil snap upward
+      // Elastic recoil snap upward + energetic pendulum swing
       lampState.vy = -180;
+      lampState.shadeVel = -lampState.shadeAngle * 5.2;
     }
   };
 
@@ -2297,6 +2624,9 @@ function setActiveSection(id) {
     if (isActive) matched = link;
   });
   if (matched) moveNavIndicator(matched);
+  document.querySelectorAll('.ruler-tick').forEach((tick) => {
+    tick.classList.toggle('active', tick.dataset.target === `#${id}`);
+  });
 }
 
 const sectionObserver = new IntersectionObserver((entries) => {
@@ -2631,7 +2961,9 @@ function openProjectModal(projectId) {
   renderModalProject(index);
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('sheet-open');
   setScrollLocked(true);
+  soundEngine.playTick(720, 0.03);
   requestAnimationFrame(() => modal.querySelector('.modal-close').focus());
 }
 
@@ -2639,6 +2971,7 @@ function closeProjectModal() {
   if (!modal.classList.contains('open')) return;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('sheet-open');
   setScrollLocked(false);
   modalReturnFocus?.focus();
 }
@@ -2766,7 +3099,9 @@ function openPalette() {
   previousFocus = document.activeElement;
   palette.classList.add('open');
   palette.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('sheet-open');
   setScrollLocked(true);
+  soundEngine.playTick(760, 0.03);
   paletteInput.value = '';
   commandItems.forEach((item) => { item.hidden = false; });
   commandEmpty.classList.remove('visible');
@@ -2779,6 +3114,7 @@ function closePalette() {
   if (!palette.classList.contains('open')) return;
   palette.classList.remove('open');
   palette.setAttribute('aria-hidden', 'true');
+  if (!modal.classList.contains('open')) document.body.classList.remove('sheet-open');
   setScrollLocked(false);
   previousFocus?.focus();
 }
@@ -2813,6 +3149,15 @@ palette.querySelector('[data-command="rebuild"]')?.addEventListener('click', () 
 palette.querySelector('[data-command="xray"]')?.addEventListener('click', (event) => {
   closePalette();
   setTimeout(() => toggleXrayMode(event), 90);
+});
+palette.querySelector('[data-command="sound"]')?.addEventListener('click', () => {
+  closePalette();
+  toggleSound();
+});
+palette.querySelector('[data-command="gravity"]')?.addEventListener('click', () => {
+  closePalette();
+  scrollToTarget(document.getElementById('about'), -24);
+  setTimeout(() => toggleGravityPills(), 420);
 });
 palette.querySelector('[data-command="copy-email"]')?.addEventListener('click', () => {
   closePalette();
@@ -2877,10 +3222,359 @@ document.addEventListener('keydown', (event) => {
     !(event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))
   ) {
     const key = event.key.toLowerCase();
-    if (key === 'r') swarm?.rebuild();
+    if (event.key.length === 1 && /[a-z0-9]/i.test(event.key)) {
+      typedSecretBuffer = (typedSecretBuffer + key).slice(-6);
+      swarm?.spawnFloatingKey(event.key.toUpperCase());
+      soundEngine.playTick(540 + Math.random() * 240, 0.018);
+
+      if (typedSecretBuffer === 'welmar') {
+        typedSecretBuffer = '';
+        const cx = swarm?.mouse ? swarm.mouse.x : window.innerWidth * 0.56;
+        const cy = swarm?.mouse ? swarm.mouse.y : window.innerHeight * 0.42;
+        swarm?.triggerWordCelebration('WELMAR', 'SECRET · FOUND', '#c9a86a', cx, cy);
+        swarm?.launchFireworks(cx, cy - 30);
+        return;
+      }
+    }
+
+    if (key === 'r' && !typedSecretBuffer.endsWith('welmar')) swarm?.rebuild();
     else if (key === 'x') toggleXrayMode();
+    else if (key === 'm') toggleSound();
+    else if (key === 'g') toggleGravityPills();
   }
 });
+
+/* -------------------------------------------------------------------------- */
+/*  Additional Interactive Engines (Sound, 3D Flip, Signature, Notes,         */
+/*  Gravity Pills, Section Ruler, Brand Wave, Hero Blob)                      */
+/* -------------------------------------------------------------------------- */
+let typedSecretBuffer = '';
+
+// 1. Tactile Micro-Sound Toggle
+const soundBtn = document.querySelector('.sound-btn');
+function toggleSound() {
+  soundEngine.enabled = !soundEngine.enabled;
+  if (soundBtn) {
+    soundBtn.classList.toggle('active', soundEngine.enabled);
+    soundBtn.setAttribute('aria-pressed', String(soundEngine.enabled));
+  }
+  if (soundEngine.enabled) soundEngine.playChime();
+}
+soundBtn?.addEventListener('click', toggleSound);
+
+// 2. 3D Flip / Interactive Code-Peek Blueprint Cards
+document.querySelectorAll('.project-card').forEach((card) => {
+  const projectId = card.dataset.project;
+  const project = PROJECTS.find((p) => p.id === projectId);
+  const visual = card.querySelector('.project-visual');
+  const flipBtn = card.querySelector('[data-flip-card]');
+  if (!project || !visual || !flipBtn) return;
+
+  const back = document.createElement('div');
+  back.className = 'card-blueprint-back';
+  const top = document.createElement('div');
+  top.className = 'bp-top';
+  const topTitle = document.createElement('strong');
+  topTitle.textContent = `${project.number} · ${project.title}`;
+  const topTag = document.createElement('span');
+  topTag.textContent = 'ARCHITECTURE';
+  top.append(topTitle, topTag);
+
+  const list = document.createElement('ul');
+  list.className = 'bp-code';
+  const rows = [
+    ['STACK', project.stack.slice(0, 5).join(' · ')],
+    ['STATUS', project.status],
+    ['CORE', project.highlights[0]?.slice(0, 108) + (project.highlights[0]?.length > 108 ? '…' : '') || project.subtitle],
+    ['DEPLOY', project.liveUrl ? project.liveUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') : 'github.com/Welmar6627']
+  ];
+  rows.forEach(([k, v]) => {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = k;
+    const span = document.createElement('span');
+    span.textContent = v;
+    li.append(b, span);
+    list.appendChild(li);
+  });
+
+  const foot = document.createElement('div');
+  foot.className = 'bp-foot';
+  const footL = document.createElement('span');
+  footL.textContent = `YEAR ${project.year}`;
+  const footR = document.createElement('span');
+  footR.textContent = 'CLICK TO FLIP BACK ↺';
+  foot.append(footL, footR);
+
+  back.append(top, list, foot);
+  visual.appendChild(back);
+
+  const toggleFlip = (e) => {
+    e?.stopPropagation();
+    const flipped = visual.classList.toggle('is-flipped');
+    flipBtn.classList.toggle('active', flipped);
+    flipBtn.setAttribute('aria-pressed', String(flipped));
+    soundEngine.playTick(flipped ? 740 : 520, 0.035);
+  };
+
+  flipBtn.addEventListener('click', toggleFlip);
+  back.addEventListener('click', toggleFlip);
+});
+
+// 3. Scroll-Linked SVG Signature Autograph ("Welmar")
+const sigSvg = document.getElementById('signature-svg');
+if (sigSvg) {
+  const sigPaths = [...sigSvg.querySelectorAll('path')].map((p) => {
+    const len = p.getTotalLength();
+    p.style.strokeDasharray = `${len}`;
+    p.style.strokeDashoffset = prefersReducedMotion ? '0' : `${len}`;
+    return { p, len };
+  });
+
+  const updateSignatureDraw = () => {
+    if (prefersReducedMotion) return;
+    const rect = sigSvg.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const progress = Math.max(0, Math.min(1, (vh * 0.92 - rect.top) / (vh * 0.42)));
+    sigPaths.forEach(({ p, len }, idx) => {
+      const pLocal = idx === 0
+        ? Math.min(1, progress / 0.82)
+        : Math.max(0, Math.min(1, (progress - 0.65) / 0.35));
+      p.style.strokeDashoffset = `${(len * (1 - pLocal)).toFixed(1)}`;
+    });
+  };
+  addEventListener('scroll', updateSignatureDraw, { passive: true });
+  if (lenis) lenis.on('scroll', updateSignatureDraw);
+  updateSignatureDraw();
+}
+
+// 4. Floating Velocity-Tilted Notes Thumbnail Preview
+const notePreview = document.getElementById('note-preview');
+const notePreviewImg = document.getElementById('note-preview-img');
+const notePreviewCap = document.getElementById('note-preview-cap');
+if (notePreview && isFinePointer && !prefersReducedMotion) {
+  let npActive = false;
+  let npX = 0;
+  let npY = 0;
+  let npTX = 0;
+  let npTY = 0;
+  let npRot = 0;
+
+  document.querySelectorAll('.note-list a[data-preview]').forEach((row) => {
+    row.addEventListener('mouseenter', (e) => {
+      notePreviewImg.src = row.dataset.preview;
+      notePreviewCap.textContent = row.dataset.title || '';
+      npTX = Math.min(window.innerWidth - 260, e.clientX + 24);
+      npTY = Math.max(20, e.clientY - 96);
+      if (!npActive) {
+        npX = npTX;
+        npY = npTY;
+      }
+      npActive = true;
+      notePreview.classList.add('visible');
+    });
+    row.addEventListener('mousemove', (e) => {
+      npTX = Math.min(window.innerWidth - 260, e.clientX + 24);
+      npTY = Math.max(20, Math.min(window.innerHeight - 190, e.clientY - 96));
+    }, { passive: true });
+    row.addEventListener('mouseleave', () => {
+      npActive = false;
+      notePreview.classList.remove('visible');
+    });
+  });
+
+  function animateNotePreview() {
+    if (npActive) {
+      const dx = npTX - npX;
+      const dy = npTY - npY;
+      npX += dx * 0.16;
+      npY += dy * 0.16;
+      const targetRot = Math.max(-9, Math.min(9, dx * 0.14));
+      npRot += (targetRot - npRot) * 0.18;
+      notePreview.style.transform = `translate3d(${npX.toFixed(1)}px, ${npY.toFixed(1)}px, 0) rotate(${npRot.toFixed(2)}deg)`;
+    }
+    requestAnimationFrame(animateNotePreview);
+  }
+  requestAnimationFrame(animateNotePreview);
+}
+
+// 5. Interactive 2D Gravity Drop Physics Pills (About Capabilities)
+const capStage = document.getElementById('capabilities-stage');
+const capPillsContainer = document.getElementById('capabilities-pills');
+const gravityBtn = document.getElementById('gravity-btn');
+let gravityActive = false;
+let gravityBodies = [];
+let gravityRaf = 0;
+
+function toggleGravityPills() {
+  if (!capStage || !capPillsContainer || prefersReducedMotion) return;
+  const pills = [...capPillsContainer.querySelectorAll('span')];
+  gravityActive = !gravityActive;
+  capStage.classList.toggle('is-gravity', gravityActive);
+  if (gravityBtn) {
+    gravityBtn.classList.toggle('active', gravityActive);
+    gravityBtn.textContent = gravityActive ? '↑ Snap' : '↓ Drop';
+  }
+  soundEngine.playPop();
+
+  if (!gravityActive) {
+    cancelAnimationFrame(gravityRaf);
+    pills.forEach((p) => { p.style.transform = ''; });
+    gravityBodies = [];
+    return;
+  }
+
+  const stageRect = capStage.getBoundingClientRect();
+  gravityBodies = pills.map((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      el,
+      ox: r.left - stageRect.left,
+      oy: r.top - stageRect.top,
+      w: r.width,
+      h: r.height,
+      x: 0,
+      y: 0,
+      vx: (Math.random() - 0.5) * 140,
+      vy: -60 - Math.random() * 90,
+      ang: 0,
+      vang: (Math.random() - 0.5) * 180
+    };
+  });
+
+  let lastT = performance.now();
+  function stepGravity(now) {
+    if (!gravityActive) return;
+    const dt = Math.min(0.032, Math.max(0.004, (now - lastT) / 1000));
+    lastT = now;
+    const sW = capStage.clientWidth - 16;
+    const sH = capStage.clientHeight - 12;
+
+    gravityBodies.forEach((b) => {
+      b.vy += 980 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.ang += b.vang * dt;
+
+      const absLeft = b.ox + b.x;
+      const absTop = b.oy + b.y;
+      if (absTop + b.h > sH) {
+        b.y = sH - b.h - b.oy;
+        b.vy = -b.vy * 0.54;
+        b.vx *= 0.86;
+        b.vang *= 0.78;
+        if (Math.abs(b.vy) < 16) b.vy = 0;
+      }
+      if (absLeft < 6) {
+        b.x = 6 - b.ox;
+        b.vx = Math.abs(b.vx) * 0.65;
+      } else if (absLeft + b.w > sW) {
+        b.x = sW - b.w - b.ox;
+        b.vx = -Math.abs(b.vx) * 0.65;
+      }
+    });
+
+    // Soft elastic separation between overlapping pills
+    for (let i = 0; i < gravityBodies.length; i++) {
+      for (let j = i + 1; j < gravityBodies.length; j++) {
+        const a = gravityBodies[i];
+        const b = gravityBodies[j];
+        const ax = a.ox + a.x + a.w / 2;
+        const ay = a.oy + a.y + a.h / 2;
+        const bx = b.ox + b.x + b.w / 2;
+        const by = b.oy + b.y + b.h / 2;
+        const dx = bx - ax;
+        const dy = by - ay;
+        const minX = (a.w + b.w) * 0.52;
+        const minY = (a.h + b.h) * 0.55;
+        if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+          const pushX = dx >= 0 ? 1 : -1;
+          a.vx -= pushX * 26;
+          b.vx += pushX * 26;
+          a.y -= 1.2;
+          b.y -= 1.2;
+        }
+      }
+    }
+
+    gravityBodies.forEach((b) => {
+      b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.ang.toFixed(1)}deg)`;
+    });
+    gravityRaf = requestAnimationFrame(stepGravity);
+  }
+  gravityRaf = requestAnimationFrame(stepGravity);
+}
+gravityBtn?.addEventListener('click', toggleGravityPills);
+
+// 6. Interactive Vertical Section Ruler (macOS Dock Magnification)
+const sectionRuler = document.getElementById('section-ruler');
+if (sectionRuler && !prefersReducedMotion) {
+  const rulerItems = [...sectionRuler.querySelectorAll('.ruler-tick, .ruler-minor')];
+  sectionRuler.addEventListener('mousemove', (e) => {
+    rulerItems.forEach((item) => {
+      const rect = item.getBoundingClientRect();
+      const cy = rect.top + rect.height / 2;
+      const dist = Math.abs(e.clientY - cy);
+      const scale = 1 + Math.exp(-(dist * dist) / (2 * 44 * 44)) * 1.15;
+      item.style.setProperty('--tick-scale', scale.toFixed(3));
+    });
+  }, { passive: true });
+  sectionRuler.addEventListener('mouseleave', () => {
+    rulerItems.forEach((item) => item.style.removeProperty('--tick-scale'));
+  });
+  sectionRuler.querySelectorAll('.ruler-tick').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = document.querySelector(btn.dataset.target);
+      if (target) {
+        soundEngine.playTick(680, 0.03);
+        scrollToTarget(target, btn.dataset.target === '#home' ? 0 : -16);
+      }
+    });
+  });
+}
+
+// 7. W+ Brand Logo Matrix Decode + Nav Wave + Live Status Ticker
+const sidebarBrand = document.querySelector('.sidebar .brand');
+const statusTextEl = document.querySelector('#status-ticker .status-text');
+const STATUS_LINES = [
+  'Available for work',
+  'Shipping Laravel & Next.js',
+  'Open for freelance',
+  'Building clean software'
+];
+let statusIdx = 0;
+if (sidebarBrand && statusTextEl) {
+  sidebarBrand.addEventListener('click', () => {
+    sidebarBrand.classList.add('is-decoding');
+    soundEngine.playTick(840, 0.03);
+    setTimeout(() => sidebarBrand.classList.remove('is-decoding'), 380);
+
+    navLinks.forEach((link, idx) => {
+      setTimeout(() => link.classList.add('is-wave'), idx * 45);
+      setTimeout(() => link.classList.remove('is-wave'), idx * 45 + 240);
+    });
+
+    statusIdx = (statusIdx + 1) % STATUS_LINES.length;
+    statusTextEl.classList.add('is-swapping');
+    setTimeout(() => {
+      statusTextEl.textContent = STATUS_LINES[statusIdx];
+      statusTextEl.classList.remove('is-swapping');
+    }, 180);
+  });
+}
+
+// 8. Magnetic Liquid Morphing Hero Blob Tracking
+const heroBlob = document.getElementById('hero-blob');
+const heroSectionEl = document.getElementById('home');
+if (heroBlob && heroSectionEl && isFinePointer && !prefersReducedMotion) {
+  heroSectionEl.addEventListener('pointermove', (e) => {
+    const rect = heroSectionEl.getBoundingClientRect();
+    const dx = ((e.clientX - rect.left) / rect.width - 0.5) * 65;
+    const dy = ((e.clientY - rect.top) / rect.height - 0.5) * 45;
+    heroBlob.style.setProperty('--bx', `${dx.toFixed(1)}px`);
+    heroBlob.style.setProperty('--by', `${dy.toFixed(1)}px`);
+  }, { passive: true });
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Booking Inquiry Form                                                      */
