@@ -370,6 +370,8 @@ class CursorSwarm {
     this.queue = [];
     this.tasks = [];
     this.ripples = [];
+    this.recentClicks = [];
+    this.heart = null;
     this.holding = false;
     this.holdTime = 0;
     this.holdPos = { x: 0, y: 0 };
@@ -460,6 +462,7 @@ class CursorSwarm {
   }
 
   reset() {
+    this.heart = null;
     this.tasks.slice().forEach((task) => this.endTask(task));
     this.queue.length = 0;
     this.items.forEach((item) => {
@@ -500,6 +503,25 @@ class CursorSwarm {
   onPointerDown(e) {
     if (this.isStatic || e.button !== 0) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, .project-modal, .command-palette')) return;
+
+    const now = performance.now();
+    this.recentClicks = this.recentClicks.filter(
+      (c) => now - c.t < 680 && Math.hypot(c.x - e.clientX, c.y - e.clientY) < 120
+    );
+    this.recentClicks.push({ t: now, x: e.clientX, y: e.clientY });
+
+    if (this.recentClicks.length >= 3) {
+      this.recentClicks = [];
+      this.holding = false;
+      this.holdTime = 0;
+      const pad = this.W < 700 ? 95 : 135;
+      const cx = Math.min(this.W - pad, Math.max(pad, e.clientX));
+      const cy = Math.min(this.H - pad, Math.max(pad, e.clientY));
+      this.heart = { x: cx, y: cy, t: 0, duration: 4.0, scale: this.W < 700 ? 3.8 : 5.4 };
+      this.ripples.push({ x: cx, y: cy, r: 10, alpha: 0.78, color: '#ff6b8b' });
+      return;
+    }
+
     this.holding = true;
     this.holdTime = 0;
     this.holdPos = { x: e.clientX, y: e.clientY };
@@ -763,6 +785,25 @@ class CursorSwarm {
       this.holdTime += dt;
     }
 
+    if (this.heart) {
+      this.heart.t += dt;
+      if (this.heart.t >= this.heart.duration) {
+        const { x, y } = this.heart;
+        this.ripples.push({ x, y, r: 24, alpha: 0.7, color: '#ff6b8b' });
+        this.agents.forEach((agent) => {
+          if (agent.task) return;
+          const dx = agent.x - x;
+          const dy = agent.y - y;
+          const dist = Math.hypot(dx, dy) || 1;
+          agent.vx += (dx / dist) * 8.5;
+          agent.vy += (dy / dist) * 8.5;
+        });
+        this.heart = null;
+      }
+    }
+
+    const freeForHeart = this.heart ? this.freeAgents() : [];
+
     agents.forEach((agent) => {
       let ax = 0;
       let ay = 0;
@@ -773,6 +814,23 @@ class CursorSwarm {
         const speed = Math.min(16, dist * 0.19);
         ax = ((dx / dist) * speed - agent.vx) * 0.36;
         ay = ((dy / dist) * speed - agent.vy) * 0.36;
+      } else if (this.heart) {
+        // Triple-click parametric heart formation with gentle living heartbeat
+        const idx = freeForHeart.indexOf(agent);
+        const total = Math.max(1, freeForHeart.length);
+        const theta = (idx / total) * Math.PI * 2 + this.heart.t * 0.22;
+        const beat = 1 + Math.sin(this.heart.t * 5.2) * 0.045 + Math.max(0, Math.sin(this.heart.t * 5.2 - 0.9)) * 0.06;
+        const s = this.heart.scale * beat;
+        const hx = 16 * Math.pow(Math.sin(theta), 3);
+        const hy = -(13 * Math.cos(theta) - 5 * Math.cos(2 * theta) - 2 * Math.cos(3 * theta) - Math.cos(4 * theta));
+        const tx = this.heart.x + hx * s;
+        const ty = this.heart.y + hy * s;
+        const dx = tx - agent.x;
+        const dy = ty - agent.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const speed = Math.min(18, dist * 0.24);
+        ax = ((dx / dist) * speed - agent.vx) * 0.38;
+        ay = ((dy / dist) * speed - agent.vy) * 0.38;
       } else if (this.holding && this.holdTime > 0.1) {
         // Hold-to-vortex orbital gravity well around the pointer
         const dx = this.holdPos.x - agent.x;
@@ -821,7 +879,15 @@ class CursorSwarm {
       agent.trail.push({ x: agent.x, y: agent.y });
       if (agent.trail.length > 7) agent.trail.shift();
 
-      let diff = (agent.task ? 0 : Math.atan2(agent.vy, agent.vx) + Math.PI * 0.75) - agent.ang;
+      let targetAng;
+      if (agent.task) {
+        targetAng = 0;
+      } else if (this.heart) {
+        targetAng = Math.atan2(this.heart.y - agent.y, this.heart.x - agent.x) + Math.PI * 0.75;
+      } else {
+        targetAng = Math.atan2(agent.vy, agent.vx) + Math.PI * 0.75;
+      }
+      let diff = targetAng - agent.ang;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       agent.ang += diff * (1 - Math.exp(-11 * dt));
@@ -902,6 +968,8 @@ class CursorSwarm {
     const { cx } = this;
     const dark = this.isDark();
 
+    const agentColor = !agent.task && this.heart ? '#ff6b8b' : agent.col;
+
     // Silky faded motion ribbon behind moving cursors
     if (agent.trail.length > 2 && !agent.beam) {
       cx.save();
@@ -910,8 +978,8 @@ class CursorSwarm {
         const p0 = agent.trail[i - 1];
         const p1 = agent.trail[i];
         const ratio = i / agent.trail.length;
-        cx.strokeStyle = agent.col;
-        cx.globalAlpha = ratio * (agent.task ? 0.24 : 0.15);
+        cx.strokeStyle = agentColor;
+        cx.globalAlpha = ratio * (agent.task || this.heart ? 0.28 : 0.15);
         cx.lineWidth = ratio * 1.6;
         cx.beginPath();
         cx.moveTo(p0.x, p0.y);
@@ -924,7 +992,7 @@ class CursorSwarm {
     cx.save();
     cx.translate(agent.x, agent.y);
     if (agent.beam) {
-      cx.strokeStyle = agent.col;
+      cx.strokeStyle = agentColor;
       cx.lineWidth = 1.6;
       cx.beginPath();
       cx.moveTo(-3, -9);
@@ -945,7 +1013,7 @@ class CursorSwarm {
       cx.lineTo(6.5, 10.6);
       cx.lineTo(11.2, 10.6);
       cx.closePath();
-      cx.fillStyle = agent.col;
+      cx.fillStyle = agentColor;
       cx.fill();
       cx.strokeStyle = dark ? 'rgba(0, 0, 0, 0.78)' : 'rgba(255, 255, 255, 0.92)';
       cx.lineWidth = 1;
@@ -966,17 +1034,48 @@ class CursorSwarm {
   drawRipples() {
     if (!this.ripples.length) return;
     const { cx } = this;
-    const stroke = this.isDark() ? '#c9a86a' : '#18181b';
+    const defaultStroke = this.isDark() ? '#c9a86a' : '#18181b';
     this.ripples.forEach((rp) => {
       cx.save();
       cx.globalAlpha = Math.max(0, rp.alpha);
-      cx.strokeStyle = stroke;
+      cx.strokeStyle = rp.color || defaultStroke;
       cx.lineWidth = 1.25;
       cx.beginPath();
       cx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
       cx.stroke();
       cx.restore();
     });
+  }
+
+  drawHeartOverlay() {
+    if (!this.heart) return;
+    const { cx } = this;
+    const { x, y, t, duration, scale } = this.heart;
+    const fadeIn = Math.min(1, t / 0.45);
+    const fadeOut = Math.min(1, (duration - t) / 0.55);
+    const alpha = Math.max(0, Math.min(fadeIn, fadeOut)) * 0.42;
+    const beat = 1 + Math.sin(t * 5.2) * 0.045 + Math.max(0, Math.sin(t * 5.2 - 0.9)) * 0.06;
+    const s = scale * beat;
+
+    cx.save();
+    cx.globalAlpha = alpha;
+    cx.strokeStyle = '#ff6b8b';
+    cx.lineWidth = 1.25;
+    cx.setLineDash([4, 4]);
+    cx.beginPath();
+    for (let i = 0; i <= 72; i++) {
+      const th = (i / 72) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(th), 3);
+      const hy = -(13 * Math.cos(th) - 5 * Math.cos(2 * th) - 2 * Math.cos(3 * th) - Math.cos(4 * th));
+      const px = x + hx * s;
+      const py = y + hy * s;
+      if (i === 0) cx.moveTo(px, py);
+      else cx.lineTo(px, py);
+    }
+    cx.closePath();
+    cx.stroke();
+    cx.setLineDash([]);
+    cx.restore();
   }
 
   drawVortexHud() {
@@ -1019,6 +1118,7 @@ class CursorSwarm {
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
     cx.clearRect(0, 0, W, H);
     this.drawRipples();
+    this.drawHeartOverlay();
     this.drawVortexHud();
     this.tasks.forEach((task) => this.drawTaskOverlay(task));
     this.agents.forEach((agent) => this.drawAgent(agent));
