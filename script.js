@@ -208,6 +208,7 @@ if (typeof Lenis !== 'undefined' && !prefersReducedMotion) {
     scrollVelocity = velocity || 0;
     handleScrollUpdate();
     updateCardParallax();
+    updateScrollIllumination();
   });
 }
 
@@ -370,9 +371,15 @@ class CursorSwarm {
     this.queue = [];
     this.tasks = [];
     this.ripples = [];
+    this.sparks = [];
+    this.fireworks = [];
     this.recentClicks = [];
+    this.shakeHistory = [];
     this.heart = null;
     this.loveWord = null;
+    this.tornado = null;
+    this.orbitEl = null;
+    this.constellationAlpha = 0;
     this.holding = false;
     this.holdTime = 0;
     this.holdPos = { x: 0, y: 0 };
@@ -406,7 +413,7 @@ class CursorSwarm {
     return width < 700 ? 12 : Math.round(24 + 8 * Math.min(1, Math.max(0, (width - 1440) / 760)));
   }
 
-  start() {
+  start(initialDelay = 260) {
     this.isStatic = prefersReducedMotion || !root.classList.contains('js');
     if (this.isStatic) {
       this.items.forEach((item) => this.finish(item));
@@ -420,7 +427,7 @@ class CursorSwarm {
     addEventListener('pointerdown', this.onPointerDown, { passive: true });
     addEventListener('pointerup', this.onPointerUp, { passive: true });
     addEventListener('pointercancel', this.onPointerUp, { passive: true });
-    this.startAfter(260);
+    this.startAfter(initialDelay);
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -465,6 +472,7 @@ class CursorSwarm {
   reset() {
     this.heart = null;
     this.loveWord = null;
+    this.tornado = null;
     this.tasks.slice().forEach((task) => this.endTask(task));
     this.queue.length = 0;
     this.items.forEach((item) => {
@@ -494,11 +502,90 @@ class CursorSwarm {
     });
   }
 
+  emitSparks(x, y, count = 12, paletteOverride = null) {
+    if (this.isStatic) return;
+    const pal = paletteOverride || this.palette();
+    const shapes = ['plus', 'dot', 'sq'];
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+      const spd = 70 + Math.random() * 140;
+      this.sparks.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        life: 0,
+        maxLife: 0.42 + Math.random() * 0.28,
+        size: 2.2 + Math.random() * 2.2,
+        col: pal[i % pal.length],
+        shape: shapes[i % shapes.length],
+        rot: Math.random() * Math.PI
+      });
+    }
+  }
+
+  launchFireworks(originX, originY) {
+    const colors = ['#c9a86a', '#ff6b8b', '#8fd3ff', '#b4f08a', '#d4a8ff', '#ffd27a'];
+    const burstPoints = [
+      { x: originX, y: Math.max(95, originY - 40), delay: 0 },
+      { x: Math.max(90, originX - 130), y: Math.max(85, originY - 115), delay: 0.2 },
+      { x: Math.min(this.W - 90, originX + 130), y: Math.max(85, originY - 95), delay: 0.36 }
+    ];
+
+    burstPoints.forEach((bp, idx) => {
+      this.fireworks.push({
+        x: bp.x,
+        y: bp.y,
+        delay: bp.delay,
+        exploded: false,
+        col: colors[idx % colors.length],
+        particles: []
+      });
+    });
+
+    // Give free cursors a celebratory upward launch
+    this.agents.forEach((agent) => {
+      if (agent.task) return;
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+      const spd = 8 + Math.random() * 8;
+      agent.vx = Math.cos(ang) * spd;
+      agent.vy = Math.sin(ang) * spd;
+    });
+  }
+
   onPointer(e) {
-    this.mouse = { x: e.clientX, y: e.clientY, t: performance.now() };
+    const now = performance.now();
+    this.mouse = { x: e.clientX, y: e.clientY, t: now };
     if (this.holding) {
       this.holdPos.x = e.clientX;
       this.holdPos.y = e.clientY;
+    }
+
+    // Detect quick horizontal mouse shake -> Swarm Tornado
+    if (!this.tornado && !this.heart && !this.loveWord && !this.holding) {
+      this.shakeHistory.push({ x: e.clientX, y: e.clientY, t: now });
+      this.shakeHistory = this.shakeHistory.filter((pt) => now - pt.t < 460);
+      if (this.shakeHistory.length >= 6) {
+        let reversals = 0;
+        let lastDir = 0;
+        let totalTravel = 0;
+        for (let i = 1; i < this.shakeHistory.length; i++) {
+          const dx = this.shakeHistory[i].x - this.shakeHistory[i - 1].x;
+          totalTravel += Math.abs(dx);
+          if (Math.abs(dx) > 14) {
+            const dir = dx > 0 ? 1 : -1;
+            if (lastDir && dir !== lastDir) reversals += 1;
+            lastDir = dir;
+          }
+        }
+        if (reversals >= 4 && totalTravel > 280) {
+          this.shakeHistory = [];
+          const cx = Math.min(this.W - 110, Math.max(110, e.clientX));
+          const cy = Math.min(this.H - 120, Math.max(120, e.clientY));
+          this.tornado = { x: cx, y: cy, t: 0, duration: 2.5 };
+          this.ripples.push({ x: cx, y: cy, r: 12, alpha: 0.72 });
+        }
+      }
     }
   }
 
@@ -506,15 +593,32 @@ class CursorSwarm {
     if (this.isStatic || e.button !== 0) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, .project-modal, .command-palette')) return;
 
+    // Micro-spark burst when clicking interactive buttons or links
+    if (e.target instanceof Element && e.target.closest('button, a.card-action-link, a.arrow-link, a.call-button, a.resume-button, a.contact-cta')) {
+      this.emitSparks(e.clientX, e.clientY, 11);
+    }
+
     const now = performance.now();
     this.recentClicks = this.recentClicks.filter(
-      (c) => now - c.t < 900 && Math.hypot(c.x - e.clientX, c.y - e.clientY) < 140
+      (c) => now - c.t < 1100 && Math.hypot(c.x - e.clientX, c.y - e.clientY) < 150
     );
     this.recentClicks.push({ t: now, x: e.clientX, y: e.clientY });
 
-    if (this.recentClicks.length >= 4) {
+    if (this.recentClicks.length >= 5) {
       this.recentClicks = [];
       this.heart = null;
+      this.loveWord = null;
+      this.tornado = null;
+      this.holding = false;
+      this.holdTime = 0;
+      this.launchFireworks(e.clientX, e.clientY);
+      this.ripples.push({ x: e.clientX, y: e.clientY, r: 18, alpha: 0.9, color: '#c9a86a' });
+      return;
+    }
+
+    if (this.recentClicks.length === 4) {
+      this.heart = null;
+      this.tornado = null;
       this.holding = false;
       this.holdTime = 0;
       const boxW = this.W < 700 ? Math.min(this.W - 36, 300) : 390;
@@ -534,6 +638,7 @@ class CursorSwarm {
 
     if (this.recentClicks.length === 3) {
       this.loveWord = null;
+      this.tornado = null;
       this.holding = false;
       this.holdTime = 0;
       const pad = this.W < 700 ? 95 : 135;
@@ -842,7 +947,30 @@ class CursorSwarm {
       }
     }
 
-    const freeForSpecial = this.loveWord || this.heart ? this.freeAgents() : [];
+    if (this.tornado) {
+      this.tornado.t += dt;
+      if (this.tornado.t >= this.tornado.duration) {
+        const { x, y } = this.tornado;
+        this.agents.forEach((agent) => {
+          if (agent.task) return;
+          const dx = agent.x - x;
+          const dy = agent.y - y;
+          const dist = Math.hypot(dx, dy) || 1;
+          agent.vx += (dx / dist) * 10;
+          agent.vy += (dy / dist) * 10;
+        });
+        this.tornado = null;
+      }
+    }
+
+    // Idle constellation fade when mouse rests for > 2.4s
+    const isIdleCalm = !this.tasks.length && !this.heart && !this.loveWord && !this.tornado && !this.holding && !this.orbitEl;
+    const pointerIdle = !this.mouse || now - this.mouse.t > 2400;
+    const targetConstellation = isIdleCalm && pointerIdle ? 1 : 0;
+    this.constellationAlpha += (targetConstellation - this.constellationAlpha) * (1 - Math.exp(-3.5 * dt));
+
+    const freeForSpecial = this.loveWord || this.heart || this.tornado || this.orbitEl ? this.freeAgents() : [];
+    const orbitRect = this.orbitEl ? this.orbitEl.getBoundingClientRect() : null;
 
     agents.forEach((agent) => {
       let ax = 0;
@@ -879,7 +1007,6 @@ class CursorSwarm {
           ty = lw.y;
         } else {
           agent.beam = false;
-          // Distribute remaining cursors smoothly around the perimeter of the "I love you" frame
           const perimPos = ((idx / total) + lw.t * 0.08) % 1;
           const rx = lw.w * 0.56;
           const ry = lw.h * 0.62;
@@ -911,6 +1038,37 @@ class CursorSwarm {
         const speed = Math.min(18, dist * 0.24);
         ax = ((dx / dist) * speed - agent.vx) * 0.38;
         ay = ((dy / dist) * speed - agent.vy) * 0.38;
+      } else if (this.tornado) {
+        // Mouse-shake Swarm Tornado vertical cyclone
+        const tn = this.tornado;
+        const idx = freeForSpecial.indexOf(agent);
+        const total = Math.max(1, freeForSpecial.length);
+        const heightFrac = idx / total; // 0 (bottom tip) -> 1 (wide top)
+        const radius = 16 + heightFrac * 88;
+        const spin = tn.t * (7.5 - heightFrac * 2.4) + idx * 0.9;
+        const tx = tn.x + Math.cos(spin) * radius;
+        const ty = tn.y + 82 - heightFrac * 170 + Math.sin(spin) * (radius * 0.28);
+        const dx = tx - agent.x;
+        const dy = ty - agent.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const speed = Math.min(22, dist * 0.28);
+        ax = ((dx / dist) * speed - agent.vx) * 0.42;
+        ay = ((dy / dist) * speed - agent.vy) * 0.42;
+      } else if (orbitRect) {
+        // Magnetic "Let's talk" CTA halo orbit
+        const idx = freeForSpecial.indexOf(agent);
+        const total = Math.max(1, freeForSpecial.length);
+        const ang = (idx / total) * Math.PI * 2 + sec * 0.95;
+        const ocx = orbitRect.left + orbitRect.width / 2;
+        const ocy = orbitRect.top + orbitRect.height / 2;
+        const tx = ocx + Math.cos(ang) * (orbitRect.width * 0.62);
+        const ty = ocy + Math.sin(ang) * (orbitRect.height * 0.78);
+        const dx = tx - agent.x;
+        const dy = ty - agent.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const speed = Math.min(17, dist * 0.22);
+        ax = ((dx / dist) * speed - agent.vx) * 0.35;
+        ay = ((dy / dist) * speed - agent.vy) * 0.35;
       } else if (this.holding && this.holdTime > 0.1) {
         // Hold-to-vortex orbital gravity well around the pointer
         const dx = this.holdPos.x - agent.x;
@@ -981,6 +1139,67 @@ class CursorSwarm {
       rp.r += (115 - rp.r) * (1 - Math.exp(-7 * dt)) + 36 * dt;
       rp.alpha -= dt * 1.15;
       if (rp.alpha <= 0) this.ripples.splice(i, 1);
+    }
+
+    // Update geometric micro-sparks
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const sp = this.sparks[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) {
+        this.sparks.splice(i, 1);
+        continue;
+      }
+      sp.vx *= Math.exp(-3.6 * dt);
+      sp.vy = sp.vy * Math.exp(-3.6 * dt) + 210 * dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.rot += dt * 5;
+    }
+
+    // Update 5-click Fireworks bursts
+    const fwColors = ['#c9a86a', '#ff6b8b', '#8fd3ff', '#b4f08a', '#d4a8ff', '#ffd27a'];
+    for (let i = this.fireworks.length - 1; i >= 0; i--) {
+      const fw = this.fireworks[i];
+      if (!fw.exploded) {
+        fw.delay -= dt;
+        if (fw.delay <= 0) {
+          fw.exploded = true;
+          this.ripples.push({ x: fw.x, y: fw.y, r: 8, alpha: 0.72, color: fw.col });
+          const count = 34;
+          for (let k = 0; k < count; k++) {
+            const ang = (k / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.16;
+            const spd = 75 + Math.random() * 195;
+            fw.particles.push({
+              x: fw.x,
+              y: fw.y,
+              px: fw.x,
+              py: fw.y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              life: 0,
+              maxLife: 0.95 + Math.random() * 0.55,
+              col: k % 3 === 0 ? fwColors[(k + i) % fwColors.length] : fw.col,
+              size: 1.6 + Math.random() * 1.8
+            });
+          }
+        }
+      } else {
+        for (let p = fw.particles.length - 1; p >= 0; p--) {
+          const pt = fw.particles[p];
+          pt.life += dt;
+          if (pt.life >= pt.maxLife) {
+            fw.particles.splice(p, 1);
+            continue;
+          }
+          pt.px = pt.x;
+          pt.py = pt.y;
+          pt.vx *= Math.exp(-2.1 * dt);
+          pt.vy = pt.vy * Math.exp(-2.1 * dt) + 170 * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+        }
+        if (!fw.particles.length) this.fireworks.splice(i, 1);
+      }
     }
   }
 
@@ -1289,6 +1508,125 @@ class CursorSwarm {
     cx.restore();
   }
 
+  drawConstellation() {
+    if (this.constellationAlpha < 0.02) return;
+    const free = this.freeAgents();
+    if (free.length < 2) return;
+    const { cx } = this;
+    const strokeRgb = this.isDark() ? '201, 168, 106' : '24, 24, 27';
+    const maxDist = 138;
+
+    cx.save();
+    cx.lineWidth = 0.85;
+    for (let i = 0; i < free.length; i++) {
+      for (let j = i + 1; j < free.length; j++) {
+        const a = free[i];
+        const b = free[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < maxDist) {
+          const alpha = (1 - dist / maxDist) * 0.32 * this.constellationAlpha;
+          cx.strokeStyle = `rgba(${strokeRgb}, ${alpha.toFixed(3)})`;
+          cx.beginPath();
+          cx.moveTo(a.x, a.y);
+          cx.lineTo(b.x, b.y);
+          cx.stroke();
+        }
+      }
+    }
+    cx.restore();
+  }
+
+  drawTornadoOverlay() {
+    if (!this.tornado) return;
+    const { cx } = this;
+    const tn = this.tornado;
+    const fade = Math.min(1, tn.t / 0.25, (tn.duration - tn.t) / 0.45);
+    const stroke = this.isDark() ? '#8fd3ff' : '#0369a1';
+    cx.save();
+    cx.strokeStyle = stroke;
+    cx.lineWidth = 1.1;
+    for (let i = 0; i < 6; i++) {
+      const f = i / 5;
+      const rx = 18 + f * 84;
+      const ry = rx * 0.26;
+      const cy = tn.y + 82 - f * 170;
+      cx.globalAlpha = Math.max(0, fade * (0.18 + f * 0.22));
+      cx.setLineDash([5, 6]);
+      cx.lineDashOffset = -tn.t * (90 + i * 24);
+      cx.beginPath();
+      cx.ellipse(tn.x, cy, rx, ry, 0, 0, Math.PI * 2);
+      cx.stroke();
+    }
+    cx.setLineDash([]);
+    cx.restore();
+  }
+
+  drawOrbitHalo() {
+    if (!this.orbitEl) return;
+    const rect = this.orbitEl.getBoundingClientRect();
+    const { cx } = this;
+    const ocx = rect.left + rect.width / 2;
+    const ocy = rect.top + rect.height / 2;
+    cx.save();
+    cx.globalAlpha = 0.34;
+    cx.strokeStyle = this.isDark() ? '#c9a86a' : '#18181b';
+    cx.lineWidth = 1.1;
+    cx.setLineDash([4, 5]);
+    cx.beginPath();
+    cx.ellipse(ocx, ocy, rect.width * 0.62, rect.height * 0.78, 0, 0, Math.PI * 2);
+    cx.stroke();
+    cx.setLineDash([]);
+    cx.restore();
+  }
+
+  drawSparksAndFireworks() {
+    const { cx } = this;
+    // Geometric micro-sparks
+    this.sparks.forEach((sp) => {
+      const alpha = Math.max(0, 1 - sp.life / sp.maxLife);
+      cx.save();
+      cx.translate(sp.x, sp.y);
+      cx.rotate(sp.rot);
+      cx.globalAlpha = alpha;
+      cx.strokeStyle = sp.col;
+      cx.fillStyle = sp.col;
+      cx.lineWidth = 1.3;
+      if (sp.shape === 'plus') {
+        cx.beginPath();
+        cx.moveTo(-sp.size, 0);
+        cx.lineTo(sp.size, 0);
+        cx.moveTo(0, -sp.size);
+        cx.lineTo(0, sp.size);
+        cx.stroke();
+      } else if (sp.shape === 'sq') {
+        cx.strokeRect(-sp.size * 0.65, -sp.size * 0.65, sp.size * 1.3, sp.size * 1.3);
+      } else {
+        cx.beginPath();
+        cx.arc(0, 0, sp.size * 0.55, 0, Math.PI * 2);
+        cx.fill();
+      }
+      cx.restore();
+    });
+
+    // Fireworks streaks & ember heads
+    this.fireworks.forEach((fw) => {
+      if (!fw.exploded) return;
+      fw.particles.forEach((pt) => {
+        const alpha = Math.max(0, 1 - pt.life / pt.maxLife);
+        cx.save();
+        cx.globalAlpha = alpha;
+        cx.strokeStyle = pt.col;
+        cx.lineWidth = pt.size;
+        cx.lineCap = 'round';
+        cx.beginPath();
+        cx.moveTo(pt.px, pt.py);
+        cx.lineTo(pt.x, pt.y);
+        cx.stroke();
+        cx.restore();
+      });
+    });
+  }
+
   frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
@@ -1296,10 +1634,14 @@ class CursorSwarm {
     const { cx, DPR, W, H } = this;
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
     cx.clearRect(0, 0, W, H);
+    this.drawConstellation();
     this.drawRipples();
+    this.drawTornadoOverlay();
+    this.drawOrbitHalo();
     this.drawHeartOverlay();
     this.drawLoveWordOverlay();
     this.drawVortexHud();
+    this.drawSparksAndFireworks();
     this.tasks.forEach((task) => this.drawTaskOverlay(task));
     this.agents.forEach((agent) => this.drawAgent(agent));
     this.raf = requestAnimationFrame(this.frame);
@@ -1308,11 +1650,130 @@ class CursorSwarm {
 
 let swarm = null;
 const swarmCanvas = document.getElementById('swarm');
-if (swarmCanvas) {
-  document.querySelectorAll('[data-b="h"]').forEach(splitHeadingIntoChars);
-  swarm = new CursorSwarm(swarmCanvas, [...document.querySelectorAll('[data-b]')]);
-  swarm.start();
-  window.__swarmBooted = true;
+const introShutter = document.getElementById('intro-shutter');
+
+function bootExperience() {
+  if (swarmCanvas) {
+    document.querySelectorAll('[data-b="h"]').forEach(splitHeadingIntoChars);
+    swarm = new CursorSwarm(swarmCanvas, [...document.querySelectorAll('[data-b]')]);
+    window.__swarmBooted = true;
+  }
+
+  const contactCta = document.querySelector('.contact-cta');
+  if (contactCta && swarm && isFinePointer) {
+    contactCta.addEventListener('mouseenter', () => { swarm.orbitEl = contactCta; });
+    contactCta.addEventListener('mouseleave', () => {
+      if (swarm.orbitEl === contactCta) swarm.orbitEl = null;
+    });
+  }
+
+  // Snappy Architectural Intro Shutter (W+ 00 -> 100%)
+  if (introShutter && !prefersReducedMotion) {
+    const fill = introShutter.querySelector('.shutter-fill');
+    const pct = introShutter.querySelector('.shutter-pct');
+    const start = performance.now();
+    const dur = 640;
+
+    swarm?.start(720);
+
+    function tickShutter(now) {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      if (fill) fill.style.transform = `scaleX(${eased.toFixed(4)})`;
+      if (pct) pct.textContent = `${String(Math.round(eased * 100)).padStart(2, '0')}%`;
+      if (p < 1) {
+        requestAnimationFrame(tickShutter);
+      } else {
+        introShutter.classList.add('is-open');
+        document.body.classList.add('loaded');
+        setTimeout(animateCounters, 240);
+        setTimeout(() => introShutter.classList.add('is-done'), 760);
+      }
+    }
+    requestAnimationFrame(tickShutter);
+  } else {
+    introShutter?.classList.add('is-done');
+    swarm?.start(220);
+    requestAnimationFrame(() => {
+      document.body.classList.add('loaded');
+      setTimeout(animateCounters, 240);
+    });
+  }
+}
+
+bootExperience();
+
+/* -------------------------------------------------------------------------- */
+/*  Scroll-Driven Word Illumination (Apple/Linear-style)                      */
+/* -------------------------------------------------------------------------- */
+const illumTargets = [...document.querySelectorAll('[data-scroll-illuminate]')];
+const illumGroups = illumTargets.map((el) => {
+  const text = (el.textContent || '').trim();
+  el.textContent = '';
+  const words = [];
+  text.split(/(\s+)/).forEach((part) => {
+    if (!part) return;
+    if (/^\s+$/.test(part)) {
+      el.appendChild(document.createTextNode(part));
+    } else {
+      const span = document.createElement('span');
+      span.className = 'illum-word';
+      span.textContent = part;
+      el.appendChild(span);
+      words.push(span);
+    }
+  });
+  return { el, words };
+});
+
+function updateScrollIllumination() {
+  if (!illumGroups.length) return;
+  if (prefersReducedMotion) {
+    illumGroups.forEach(({ words }) => words.forEach((w) => {
+      w.style.setProperty('--w-op', '1');
+      w.style.setProperty('--w-y', '0px');
+    }));
+    return;
+  }
+  const vh = window.innerHeight;
+  illumGroups.forEach(({ el, words }) => {
+    const rect = el.getBoundingClientRect();
+    const startY = vh * 0.9;
+    const endY = vh * 0.34;
+    const progress = Math.max(0, Math.min(1, (startY - rect.top) / (startY - endY)));
+    const total = words.length || 1;
+    words.forEach((word, i) => {
+      const wordStart = (i / total) * 0.72;
+      const wordP = Math.max(0, Math.min(1, (progress - wordStart) / 0.28));
+      const op = 0.22 + wordP * 0.78;
+      const shiftY = (1 - wordP) * 5;
+      word.style.setProperty('--w-op', op.toFixed(3));
+      word.style.setProperty('--w-y', `${shiftY.toFixed(2)}px`);
+    });
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Kinetic Slot-Roll Text Links (Sidebar Nav + Hero Links)                   */
+/* -------------------------------------------------------------------------- */
+if (!prefersReducedMotion) {
+  const applySlotRoll = (el) => {
+    const textNode = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+    if (!textNode) return;
+    const label = textNode.textContent.trim();
+    const wrap = document.createElement('span');
+    wrap.className = 'roll-wrap';
+    const top = document.createElement('span');
+    top.className = 'roll-top';
+    top.textContent = label;
+    const bottom = document.createElement('span');
+    bottom.className = 'roll-bottom';
+    bottom.setAttribute('aria-hidden', 'true');
+    bottom.textContent = label;
+    wrap.append(top, bottom);
+    textNode.replaceWith(wrap);
+  };
+  document.querySelectorAll('.sidebar .nav-link, .hero-actions .arrow-link').forEach(applySlotRoll);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1505,11 +1966,6 @@ document.querySelectorAll('.rebuild-btn, .mobile-rebuild-btn').forEach((btn) => 
   });
 });
 
-requestAnimationFrame(() => {
-  document.body.classList.add('loaded');
-  setTimeout(animateCounters, 600);
-});
-
 /* -------------------------------------------------------------------------- */
 /*  Theme Toggle with View Transitions Radial Ripple                          */
 /* -------------------------------------------------------------------------- */
@@ -1644,10 +2100,23 @@ const navIndicator = document.querySelector('.nav-indicator');
 const scrollProgress = document.querySelector('.scroll-progress');
 const backToTopBtn = document.querySelector('.back-to-top');
 
+let lastNavTop = null;
+let navStretchTimer = 0;
 function moveNavIndicator(activeLink) {
   if (!navIndicator || !activeLink) return;
   const top = activeLink.offsetTop + (activeLink.offsetHeight - 18) / 2;
-  navIndicator.style.transform = `translateY(${top}px)`;
+  if (lastNavTop !== null && Math.abs(top - lastNavTop) > 4 && !prefersReducedMotion) {
+    const jump = Math.min(2.8, 1 + Math.abs(top - lastNavTop) / 48);
+    const mid = (top + lastNavTop) / 2;
+    navIndicator.style.transform = `translateY(${mid}px) scaleY(${jump.toFixed(2)})`;
+    clearTimeout(navStretchTimer);
+    navStretchTimer = window.setTimeout(() => {
+      navIndicator.style.transform = `translateY(${top}px) scaleY(1)`;
+    }, 110);
+  } else {
+    navIndicator.style.transform = `translateY(${top}px) scaleY(1)`;
+  }
+  lastNavTop = top;
 }
 
 function setActiveSection(id) {
@@ -1692,15 +2161,18 @@ function handleScrollUpdate() {
 addEventListener('scroll', () => {
   handleScrollUpdate();
   updateCardParallax();
+  updateScrollIllumination();
 }, { passive: true });
 addEventListener('resize', () => {
   const current = document.querySelector('.sidebar .nav-link.active');
   if (current) moveNavIndicator(current);
   updateFilterPill();
   updateCardParallax();
+  updateScrollIllumination();
 });
 handleScrollUpdate();
 updateCardParallax();
+updateScrollIllumination();
 setTimeout(() => moveNavIndicator(document.querySelector('.sidebar .nav-link.active')), 80);
 
 if (backToTopBtn) {
@@ -1836,21 +2308,29 @@ if (isFinePointer && !prefersReducedMotion) {
     }, { passive: true });
   });
 
-  // 3D Micro-Tilt & Specular Sheen on Project Visuals and Portrait
+  // 3D Micro-Tilt, Floating Parallax Layers & Holofoil Glare on Project Visuals and Portrait
   document.querySelectorAll('.tilt-surface').forEach((surface) => {
     surface.addEventListener('mousemove', (e) => {
       const rect = surface.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
-      const rotateY = (x - 0.5) * 6.5;
-      const rotateX = (0.5 - y) * 5.2;
+      const rotateY = (x - 0.5) * 7;
+      const rotateX = (0.5 - y) * 5.6;
+      const layerX = (x - 0.5) * 14;
+      const layerY = (y - 0.5) * 10;
+      const angle = 100 + x * 65;
       surface.style.transform = `perspective(950px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-5px)`;
       surface.style.setProperty('--sx', `${(x * 100).toFixed(1)}%`);
       surface.style.setProperty('--sy', `${(y * 100).toFixed(1)}%`);
+      surface.style.setProperty('--layer-x', `${layerX.toFixed(1)}px`);
+      surface.style.setProperty('--layer-y', `${layerY.toFixed(1)}px`);
+      surface.style.setProperty('--glare-angle', `${angle.toFixed(0)}deg`);
     }, { passive: true });
 
     surface.addEventListener('mouseleave', () => {
       surface.style.transform = '';
+      surface.style.setProperty('--layer-x', '0px');
+      surface.style.setProperty('--layer-y', '0px');
     });
   });
 

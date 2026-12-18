@@ -144,6 +144,88 @@ textarea:focus-visible,
 body.pointer-active .ambient-spotlight,
 body.loaded .ambient-spotlight { opacity: 1; }
 
+/* Snappy Architectural Intro Shutter (W+ 00 -> 100%) */
+.intro-shutter {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.intro-shutter.is-done {
+  display: none;
+}
+.shutter-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background: var(--bg);
+  transition: transform 0.72s var(--ease);
+  will-change: transform;
+}
+.shutter-top {
+  top: 0;
+  border-bottom: 1px solid var(--g200);
+}
+.shutter-bottom {
+  bottom: 0;
+  border-top: 1px solid var(--g200);
+}
+.intro-shutter.is-open .shutter-top {
+  transform: translate3d(0, -102%, 0);
+}
+.intro-shutter.is-open .shutter-bottom {
+  transform: translate3d(0, 102%, 0);
+}
+.shutter-center {
+  position: relative;
+  z-index: 2;
+  width: min(82vw, 260px);
+  display: grid;
+  gap: 12px;
+  transition: opacity 0.28s ease, transform 0.42s var(--ease);
+}
+.intro-shutter.is-open .shutter-center {
+  opacity: 0;
+  transform: scale(0.95);
+}
+.shutter-brand {
+  font: 600 22px var(--font-sans);
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  text-align: center;
+}
+.shutter-brand span {
+  color: var(--g400);
+  font-weight: 400;
+}
+.shutter-bar {
+  height: 2px;
+  width: 100%;
+  background: var(--g200);
+  overflow: hidden;
+  border-radius: 99px;
+}
+.shutter-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+.shutter-meta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--g400);
+  font: 11px var(--font-mono);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Cursor Swarm Canvas & Revealing Build States */
 #swarm {
   position: fixed;
@@ -300,8 +382,44 @@ footer,
   height: 18px;
   border-radius: 99px;
   background: var(--ink);
-  transform: translateY(9px);
-  transition: transform 0.42s var(--ease), opacity 0.25s ease;
+  transform-origin: center center;
+  transform: translateY(9px) scaleY(1);
+  transition: transform 0.46s var(--ease-butter), opacity 0.25s ease;
+  will-change: transform;
+}
+
+/* Kinetic Slot-Roll Text Links */
+.roll-wrap {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  line-height: 1.3;
+}
+.roll-top,
+.roll-bottom {
+  display: block;
+  transition: transform 0.42s var(--ease);
+  will-change: transform;
+}
+.roll-bottom {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  color: var(--ink);
+}
+.nav-link:hover .roll-top,
+.nav-link:focus-visible .roll-top,
+.arrow-link:hover .roll-top,
+.arrow-link:focus-visible .roll-top {
+  transform: translateY(-100%);
+}
+.nav-link:hover .roll-bottom,
+.nav-link:focus-visible .roll-bottom,
+.arrow-link:hover .roll-bottom,
+.arrow-link:focus-visible .roll-bottom {
+  transform: translateY(-100%);
 }
 
 .nav-link {
@@ -874,8 +992,17 @@ body.loaded .hero-stats.hero-stagger { opacity: 1; transform: none; filter: none
   z-index: 2;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(360px circle at var(--sx, 50%) var(--sy, 50%), var(--card-sheen), transparent 60%);
-  transition: opacity 0.35s ease;
+  background:
+    radial-gradient(360px circle at var(--sx, 50%) var(--sy, 50%), var(--card-sheen), transparent 60%),
+    linear-gradient(
+      var(--glare-angle, 125deg),
+      transparent 28%,
+      rgba(201, 168, 106, 0.14) 44%,
+      rgba(143, 211, 255, 0.12) 52%,
+      rgba(255, 143, 163, 0.1) 58%,
+      transparent 72%
+    );
+  transition: opacity 0.38s var(--ease);
 }
 .tilt-surface:hover .visual-sheen { opacity: 1; }
 
@@ -909,9 +1036,13 @@ body.loaded .hero-stats.hero-stagger { opacity: 1; transform: none; filter: none
   letter-spacing: 0.04em;
   text-transform: uppercase;
   box-shadow: var(--overlay-shadow);
-  transition: transform 0.35s var(--ease);
+  transform: translate3d(var(--layer-x, 0px), var(--layer-y, 0px), 24px);
+  transition: transform 0.42s var(--ease-butter), box-shadow 0.35s ease;
+  will-change: transform;
 }
-.project-card:hover .project-preview-label { transform: translateY(-2px); }
+.project-card:hover .project-preview-label {
+  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.72);
+}
 
 .project-status {
   position: absolute;
@@ -930,9 +1061,13 @@ body.loaded .hero-stats.hero-stagger { opacity: 1; transform: none; filter: none
   letter-spacing: 0.04em;
   text-transform: uppercase;
   box-shadow: var(--overlay-shadow);
-  transition: transform 0.35s var(--ease);
+  transform: translate3d(var(--layer-x, 0px), var(--layer-y, 0px), 24px);
+  transition: transform 0.42s var(--ease-butter), box-shadow 0.35s ease;
+  will-change: transform;
 }
-.project-card:hover .project-status { transform: translateY(-2px); }
+.project-card:hover .project-status {
+  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.72);
+}
 .project-status i {
   width: 7px;
   height: 7px;
@@ -1147,6 +1282,14 @@ body.loaded .hero-stats.hero-stagger { opacity: 1; transform: none; filter: none
   font-size: clamp(1.6rem, 2.6vw, 2.15rem);
   line-height: 1.3;
   letter-spacing: -0.03em;
+}
+.illum-word {
+  display: inline-block;
+  color: var(--ink);
+  opacity: var(--w-op, 1);
+  transform: translate3d(0, var(--w-y, 0px), 0);
+  transition: opacity 0.24s ease-out, transform 0.34s var(--ease);
+  will-change: opacity, transform;
 }
 .about-columns {
   display: grid;
@@ -2383,9 +2526,12 @@ html.xray-mode body {
 /* Reduced motion: remove spatial movement while preserving clean state transitions */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
+  .intro-shutter { display: none !important; }
   .hero-matrix { display: none !important; }
   .section::before { transform: scaleX(1) !important; transition: none !important; }
   .project-grid { transform: none !important; }
+  .illum-word { opacity: 1 !important; transform: none !important; }
+  .roll-top, .roll-bottom { transform: none !important; transition: none !important; }
   .line-inner,
   .hero-stagger,
   .reveal,
