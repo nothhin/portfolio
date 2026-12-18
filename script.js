@@ -372,6 +372,7 @@ class CursorSwarm {
     this.ripples = [];
     this.recentClicks = [];
     this.heart = null;
+    this.loveWord = null;
     this.holding = false;
     this.holdTime = 0;
     this.holdPos = { x: 0, y: 0 };
@@ -463,6 +464,7 @@ class CursorSwarm {
 
   reset() {
     this.heart = null;
+    this.loveWord = null;
     this.tasks.slice().forEach((task) => this.endTask(task));
     this.queue.length = 0;
     this.items.forEach((item) => {
@@ -506,12 +508,32 @@ class CursorSwarm {
 
     const now = performance.now();
     this.recentClicks = this.recentClicks.filter(
-      (c) => now - c.t < 680 && Math.hypot(c.x - e.clientX, c.y - e.clientY) < 120
+      (c) => now - c.t < 900 && Math.hypot(c.x - e.clientX, c.y - e.clientY) < 140
     );
     this.recentClicks.push({ t: now, x: e.clientX, y: e.clientY });
 
-    if (this.recentClicks.length >= 3) {
+    if (this.recentClicks.length >= 4) {
       this.recentClicks = [];
+      this.heart = null;
+      this.holding = false;
+      this.holdTime = 0;
+      const boxW = this.W < 700 ? Math.min(this.W - 36, 300) : 390;
+      const boxH = this.W < 700 ? 86 : 108;
+      const cx = Math.min(this.W - boxW / 2 - 20, Math.max(boxW / 2 + 20, e.clientX));
+      const cy = Math.min(this.H - boxH / 2 - 24, Math.max(boxH / 2 + 24, e.clientY));
+      const sparkles = Array.from({ length: 14 }, (_, i) => ({
+        ang: (i / 14) * Math.PI * 2 + Math.random() * 0.3,
+        dist: 0.55 + Math.random() * 0.65,
+        size: 1.5 + Math.random() * 2.2,
+        phase: Math.random() * Math.PI * 2
+      }));
+      this.loveWord = { text: 'I love you', x: cx, y: cy, w: boxW, h: boxH, t: 0, duration: 4.8, sparkles };
+      this.ripples.push({ x: cx, y: cy, r: 14, alpha: 0.85, color: '#ff6b8b' });
+      return;
+    }
+
+    if (this.recentClicks.length === 3) {
+      this.loveWord = null;
       this.holding = false;
       this.holdTime = 0;
       const pad = this.W < 700 ? 95 : 135;
@@ -802,7 +824,25 @@ class CursorSwarm {
       }
     }
 
-    const freeForHeart = this.heart ? this.freeAgents() : [];
+    if (this.loveWord) {
+      this.loveWord.t += dt;
+      if (this.loveWord.t >= this.loveWord.duration) {
+        const { x, y } = this.loveWord;
+        this.ripples.push({ x, y, r: 28, alpha: 0.75, color: '#ff6b8b' });
+        this.agents.forEach((agent) => {
+          if (agent.task) return;
+          agent.beam = false;
+          const dx = agent.x - x;
+          const dy = agent.y - y;
+          const dist = Math.hypot(dx, dy) || 1;
+          agent.vx += (dx / dist) * 9;
+          agent.vy += (dy / dist) * 9;
+        });
+        this.loveWord = null;
+      }
+    }
+
+    const freeForSpecial = this.loveWord || this.heart ? this.freeAgents() : [];
 
     agents.forEach((agent) => {
       let ax = 0;
@@ -814,10 +854,50 @@ class CursorSwarm {
         const speed = Math.min(16, dist * 0.19);
         ax = ((dx / dist) * speed - agent.vx) * 0.36;
         ay = ((dy / dist) * speed - agent.vy) * 0.36;
+      } else if (this.loveWord) {
+        // 4-click "I love you" live typing + orbiting cursor frame
+        const lw = this.loveWord;
+        const idx = freeForSpecial.indexOf(agent);
+        const total = Math.max(1, freeForSpecial.length);
+        const charsCount = lw.text.length;
+        const drawEnd = 0.4;
+        const typeDur = 1.15;
+        let tx;
+        let ty;
+
+        if (idx === 0 && lw.t < drawEnd) {
+          agent.beam = false;
+          const p = 1 - Math.pow(1 - lw.t / drawEnd, 3);
+          tx = lw.x - lw.w / 2 + lw.w * p;
+          ty = lw.y - lw.h / 2 + lw.h * p;
+        } else if (idx === 0 && lw.t < drawEnd + typeDur + 0.35) {
+          agent.beam = true;
+          const tp = Math.min(1, (lw.t - drawEnd) / typeDur);
+          const typed = Math.floor(tp * charsCount);
+          const ratio = typed / charsCount;
+          tx = lw.x - lw.w * 0.36 + lw.w * 0.72 * ratio;
+          ty = lw.y;
+        } else {
+          agent.beam = false;
+          // Distribute remaining cursors smoothly around the perimeter of the "I love you" frame
+          const perimPos = ((idx / total) + lw.t * 0.08) % 1;
+          const rx = lw.w * 0.56;
+          const ry = lw.h * 0.62;
+          const ang = perimPos * Math.PI * 2;
+          tx = lw.x + Math.cos(ang) * rx;
+          ty = lw.y + Math.sin(ang) * ry;
+        }
+
+        const dx = tx - agent.x;
+        const dy = ty - agent.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const speed = Math.min(19, dist * 0.25);
+        ax = ((dx / dist) * speed - agent.vx) * 0.38;
+        ay = ((dy / dist) * speed - agent.vy) * 0.38;
       } else if (this.heart) {
         // Triple-click parametric heart formation with gentle living heartbeat
-        const idx = freeForHeart.indexOf(agent);
-        const total = Math.max(1, freeForHeart.length);
+        const idx = freeForSpecial.indexOf(agent);
+        const total = Math.max(1, freeForSpecial.length);
         const theta = (idx / total) * Math.PI * 2 + this.heart.t * 0.22;
         const beat = 1 + Math.sin(this.heart.t * 5.2) * 0.045 + Math.max(0, Math.sin(this.heart.t * 5.2 - 0.9)) * 0.06;
         const s = this.heart.scale * beat;
@@ -882,6 +962,8 @@ class CursorSwarm {
       let targetAng;
       if (agent.task) {
         targetAng = 0;
+      } else if (this.loveWord) {
+        targetAng = Math.atan2(this.loveWord.y - agent.y, this.loveWord.x - agent.x) + Math.PI * 0.75;
       } else if (this.heart) {
         targetAng = Math.atan2(this.heart.y - agent.y, this.heart.x - agent.x) + Math.PI * 0.75;
       } else {
@@ -968,7 +1050,7 @@ class CursorSwarm {
     const { cx } = this;
     const dark = this.isDark();
 
-    const agentColor = !agent.task && this.heart ? '#ff6b8b' : agent.col;
+    const agentColor = !agent.task && (this.heart || this.loveWord) ? '#ff6b8b' : agent.col;
 
     // Silky faded motion ribbon behind moving cursors
     if (agent.trail.length > 2 && !agent.beam) {
@@ -979,7 +1061,7 @@ class CursorSwarm {
         const p1 = agent.trail[i];
         const ratio = i / agent.trail.length;
         cx.strokeStyle = agentColor;
-        cx.globalAlpha = ratio * (agent.task || this.heart ? 0.28 : 0.15);
+        cx.globalAlpha = ratio * (agent.task || this.heart || this.loveWord ? 0.28 : 0.15);
         cx.lineWidth = ratio * 1.6;
         cx.beginPath();
         cx.moveTo(p0.x, p0.y);
@@ -1110,6 +1192,103 @@ class CursorSwarm {
     cx.restore();
   }
 
+  drawLoveWordOverlay() {
+    if (!this.loveWord) return;
+    const { cx } = this;
+    const lw = this.loveWord;
+    const dark = this.isDark();
+    const drawEnd = 0.4;
+    const typeDur = 1.15;
+    const fadeOut = Math.min(1, (lw.duration - lw.t) / 0.55);
+    const alpha = Math.max(0, fadeOut);
+    const drawP = Math.min(1, lw.t / drawEnd);
+    const easedDraw = 1 - Math.pow(1 - drawP, 3);
+    const w = lw.w * easedDraw;
+    const h = lw.h * easedDraw;
+    const left = lw.x - lw.w / 2;
+    const top = lw.y - lw.h / 2;
+
+    const accent = '#ff6b8b';
+    const surfaceBg = dark ? 'rgba(14, 12, 16, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+    const handleFill = dark ? '#0b0b0e' : '#ffffff';
+
+    cx.save();
+    cx.globalAlpha = alpha;
+
+    // Soft glass drafting card + Figma selection frame
+    cx.fillStyle = surfaceBg;
+    cx.fillRect(left, top, w, h);
+    cx.strokeStyle = accent;
+    cx.lineWidth = 1.4;
+    cx.strokeRect(left + 0.5, top + 0.5, w, h);
+
+    // 8 selection handles
+    const handles = [
+      [0, 0], [w, 0], [0, h], [w, h],
+      [w / 2, 0], [w / 2, h], [0, h / 2], [w, h / 2]
+    ];
+    handles.forEach(([hx, hy]) => {
+      cx.fillStyle = handleFill;
+      cx.fillRect(left + hx - 3, top + hy - 3, 6, 6);
+      cx.strokeRect(left + hx - 3, top + hy - 3, 6, 6);
+    });
+
+    // Floating dimension badge
+    const badge = '4× CLICK · LOVE';
+    cx.font = '500 10px "Geist Mono", monospace';
+    const bw = cx.measureText(badge).width;
+    cx.fillStyle = accent;
+    cx.fillRect(left + w / 2 - bw / 2 - 7, top + h + 8, bw + 14, 17);
+    cx.fillStyle = '#ffffff';
+    cx.fillText(badge, left + w / 2 - bw / 2, top + h + 20);
+
+    // Typed "I love you" text: wireframe stroke first, then solid glow
+    if (lw.t >= drawEnd) {
+      const tp = Math.min(1, (lw.t - drawEnd) / typeDur);
+      const shownCount = Math.max(1, Math.ceil(tp * lw.text.length));
+      const shown = lw.text.slice(0, shownCount);
+      const fillBlend = Math.max(0, Math.min(1, (lw.t - (drawEnd + typeDur * 0.72)) / 0.45));
+      const beat = 1 + Math.sin(lw.t * 4.8) * 0.025;
+      const fontSize = this.W < 700 ? 34 : 46;
+
+      cx.save();
+      cx.translate(lw.x, lw.y + 4);
+      cx.scale(beat, beat);
+      cx.font = `500 ${fontSize}px "Geist Mono", monospace`;
+      cx.textAlign = 'center';
+      cx.textBaseline = 'middle';
+
+      // Wireframe stroke outline
+      cx.lineWidth = 1.4;
+      cx.strokeStyle = accent;
+      cx.strokeText(shown, 0, 0);
+
+      // Smooth fade-in solid fill
+      if (fillBlend > 0) {
+        cx.globalAlpha = alpha * fillBlend;
+        cx.fillStyle = accent;
+        cx.fillText(shown, 0, 0);
+      }
+      cx.restore();
+
+      // Twinkling sparkles orbiting the frame
+      lw.sparkles.forEach((sp) => {
+        const spAlpha = alpha * (0.35 + 0.55 * Math.abs(Math.sin(lw.t * 3.5 + sp.phase)));
+        const sx = lw.x + Math.cos(sp.ang + lw.t * 0.35) * (lw.w * 0.58 * sp.dist);
+        const sy = lw.y + Math.sin(sp.ang + lw.t * 0.35) * (lw.h * 0.78 * sp.dist);
+        cx.save();
+        cx.globalAlpha = spAlpha;
+        cx.fillStyle = accent;
+        cx.beginPath();
+        cx.arc(sx, sy, sp.size, 0, Math.PI * 2);
+        cx.fill();
+        cx.restore();
+      });
+    }
+
+    cx.restore();
+  }
+
   frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
@@ -1119,6 +1298,7 @@ class CursorSwarm {
     cx.clearRect(0, 0, W, H);
     this.drawRipples();
     this.drawHeartOverlay();
+    this.drawLoveWordOverlay();
     this.drawVortexHud();
     this.tasks.forEach((task) => this.drawTaskOverlay(task));
     this.agents.forEach((agent) => this.drawAgent(agent));
