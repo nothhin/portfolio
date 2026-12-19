@@ -402,7 +402,7 @@ function animateCounters() {
 
 /* -------------------------------------------------------------------------- */
 /*  Full-Page Scroll-Choreographed 3D WebGL Particle Sculpture                */
-/*  (JuanStack-inspired W+ -> Salakot Hero + Scroll-Linked Section Morphs)    */
+/*  (Original Welmar W+ Studio Formations + Scroll-Linked Ember Morphs)       */
 /* -------------------------------------------------------------------------- */
 function splitHeadingIntoChars(el) {
   el.setAttribute('aria-label', (el.textContent || '').replace(/\s+/g, ' ').trim());
@@ -507,26 +507,35 @@ const paintCircleStroke = (x, y, r, width) => (ctx) => {
 };
 const paintRoundRect = (x, y, w, h, r) => (ctx) => drawRoundedRect(ctx, x, y, w, h, r);
 
-// 1. Glowing Salakot Character (Hero showcase + About companion + Contact finale)
-const SALAKOT_LAYERS = [
-  { paint: paintPathFill('M-172 252C-172 168 -112 124 0 124C112 124 172 168 172 252Z'), color: 'gold-deep', weight: 0.52, z: -0.12 },
-  { paint: paintCircle(0, 196, 24), color: 'signal', weight: 2.5, z: 0.04 },
-  { paint: paintRoundRect(-54, 88, 108, 42, 12), color: 'slate', weight: 0.5, z: -0.06 },
-  { paint: paintCircle(-160, -14, 34), color: 'slate', weight: 1.0, z: -0.08 },
-  { paint: paintCircle(160, -14, 34), color: 'slate', weight: 1.0, z: -0.08 },
-  { paint: paintPathFill('M-66 -128H66A84 84 0 0 1 150 -44V12A84 84 0 0 1 66 96H-66A84 84 0 0 1 -150 12V-44A84 84 0 0 1 -66 -128Z'), color: 'gold-soft', weight: 0.85, z: 0 },
-  { paint: paintRoundRect(-122, -100, 244, 172, 66), color: 'slate-deep', weight: 0.14, z: 0.04 },
-  { paint: paintPathStroke('M-92 -78 Q-60 -94 -20 -92', 10), color: 'foreground', weight: 1.6, z: 0.08 },
-  { paint: paintRoundRect(-67, -50, 30, 42, 15), color: 'signal', weight: 4.0, z: 0.12 },
-  { paint: paintRoundRect(37, -50, 30, 42, 15), color: 'signal', weight: 4.0, z: 0.12 },
-  { paint: paintPathStroke('M-36 20 Q0 54 36 20', 12), color: 'signal', weight: 4.0, z: 0.12 },
-  { paint: paintPathFill('M-218 -92 Q0 -58 218 -92 L26 -226 Q0 -240 -26 -226 Z'), color: 'primary', weight: 1.35, z: 0.16 },
-  { paint: paintPathStroke('M-14 -222 L-120 -78 M14 -222 L112 -76 M0 -232 L0 -64 M-150 -128 Q0 -108 150 -128 M-96 -170 Q0 -156 96 -170', 5), color: 'gold-deep', weight: 2.2, z: 0.2 },
-  { paint: paintCircle(0, -232, 9), color: 'gold-deep', weight: 3.0, z: 0.2 }
+// 1. Hero Centerpiece: Welmar W+ Architect Prism Crest (100% original brand sculpture)
+const STUDIO_LAYERS = [
+  // Subtle outer architectural drafting ring + cardinal compass ticks
+  { paint: paintCircleStroke(0, 0, 212, 6), color: 'slate-deep', weight: 0.42, z: -0.18 },
+  { paint: paintPathStroke('M0 -226 L0 -206 M0 206 L0 226 M-226 0 L-206 0 M206 0 L226 0', 6), color: 'slate', weight: 0.9, z: -0.14 },
+  // Translucent dark inner prism depth fill
+  { paint: paintPathFill('M0 -192 L166 -96 L166 96 L0 192 L-166 96 L-166 -96 Z'), color: 'slate-deep', weight: 0.14, z: -0.06 },
+  // Upper light-catching golden crown facet
+  { paint: paintPathFill('M0 -196 L168 -98 L0 -30 L-168 -98 Z'), color: 'gold-deep', weight: 0.68, z: 0.02 },
+  // Bold golden isometric hexagon prism frame
+  { paint: paintPathStroke('M0 -196 L170 -98 L170 98 L0 196 L-170 98 L-170 -98 Z', 17, 'round'), color: 'primary', weight: 1.55, z: 0.08 },
+  // Inner architectural facet lines & lower bezel
+  { paint: paintPathStroke('M-162 -92 L0 -26 L162 -92 M0 -196 L0 -122 M-118 118 L0 184 L118 118', 6, 'round'), color: 'gold-soft', weight: 1.15, z: 0.11 },
+  // Crisp ivory vertex anchor nodes around the prism
+  { paint: paintCircle(0, -196, 11), color: 'foreground', weight: 2.2, z: 0.16 },
+  { paint: paintCircle(170, -98, 9), color: 'foreground', weight: 1.8, z: 0.14 },
+  { paint: paintCircle(170, 98, 9), color: 'foreground', weight: 1.8, z: 0.14 },
+  { paint: paintCircle(0, 196, 11), color: 'foreground', weight: 2.2, z: 0.16 },
+  { paint: paintCircle(-170, 98, 9), color: 'foreground', weight: 1.8, z: 0.14 },
+  { paint: paintCircle(-170, -98, 9), color: 'foreground', weight: 1.8, z: 0.14 },
+  // Blazing electric-cyan signature W+ core floating in front
+  { paint: paintPathStroke('M-112 -32 L-76 58 L-34 -8 L8 58 L44 -32', 24, 'round'), color: 'signal', weight: 3.9, z: 0.20 },
+  { paint: paintPathStroke('M74 12 L130 12 M102 -16 L102 40', 20, 'round'), color: 'signal', weight: 4.1, z: 0.22 },
+  // Subtle ivory studio baseline beneath W+
+  { paint: paintPathStroke('M-76 92 L76 92', 8, 'round'), color: 'foreground', weight: 1.9, z: 0.15 }
 ];
-const SALAKOT_BOUNDS = { x: -240, y: -250, w: 480, h: 510 };
+const STUDIO_BOUNDS = { x: -240, y: -240, w: 480, h: 480 };
 
-// 2. Welmar W+ Brand Emblem + Architectural Stepped Bars
+// 2. Welmar W+ Brand Emblem + Architectural Stepped Bars (intro & hero toggle)
 const MARK_LAYERS = [
   { paint: paintRoundRect(152, 6, 120, 18, 9), color: 'foreground', weight: 1.0, z: 0.1 },
   { paint: paintRoundRect(104, 34, 216, 18, 9), color: 'slate', weight: 1.0, z: 0.05 },
@@ -548,7 +557,22 @@ const CODE_LAYERS = [
 ];
 const CODE_BOUNDS = { x: -210, y: -210, w: 420, h: 420 };
 
-// 4. Experience Formation: 3D Isometric Stacked Full-Stack System Layers
+// 4. About Formation: Designer's Bezier Pen Nib & Anchor Handles
+const NIB_LAYERS = [
+  { paint: paintPathStroke('M-186 108 C-140 -142 140 -142 186 108', 9, 'round'), color: 'gold-soft', weight: 1.05, z: -0.08 },
+  { paint: paintPathStroke('M-158 -126 L158 -126', 6, 'round'), color: 'slate', weight: 0.85, z: -0.04 },
+  { paint: paintCircle(-158, -126, 15), color: 'signal', weight: 3.2, z: 0.12 },
+  { paint: paintCircle(158, -126, 15), color: 'signal', weight: 3.2, z: 0.12 },
+  { paint: paintCircle(0, -126, 13), color: 'foreground', weight: 2.4, z: 0.14 },
+  { paint: paintPathFill('M0 -114 L90 34 L54 134 L-54 134 L-90 34 Z'), color: 'primary', weight: 1.25, z: 0.06 },
+  { paint: paintPathStroke('M0 -114 L90 34 L54 134 L-54 134 L-90 34 Z', 10, 'round'), color: 'gold-soft', weight: 1.5, z: 0.10 },
+  { paint: paintRoundRect(-66, 148, 132, 30, 12), color: 'gold-deep', weight: 1.35, z: 0.04 },
+  { paint: paintPathStroke('M0 -110 L0 10', 9, 'round'), color: 'signal', weight: 3.8, z: 0.18 },
+  { paint: paintCircle(0, 22, 20), color: 'signal', weight: 4.0, z: 0.20 }
+];
+const NIB_BOUNDS = { x: -225, y: -175, w: 450, h: 390 };
+
+// 5. Experience Formation: 3D Isometric Stacked Full-Stack System Layers
 const STACK_LAYERS = [
   { paint: paintPathFill('M0 156 L176 74 L0 -6 L-176 74 Z'), color: 'gold-deep', weight: 0.72, z: -0.16 },
   { paint: paintPathStroke('M0 156 L176 74 L0 -6 L-176 74 Z', 10), color: 'gold-soft', weight: 1.4, z: -0.12 },
@@ -561,7 +585,7 @@ const STACK_LAYERS = [
 ];
 const STACK_BOUNDS = { x: -210, y: -185, w: 420, h: 375 };
 
-// 5. Notes Formation: Celestial Spark Starburst + Orbital Rings
+// 6. Notes Formation: Celestial Spark Starburst + Orbital Rings
 const SPARK_LAYERS = [
   { paint: paintCircleStroke(0, 0, 168, 9), color: 'slate-deep', weight: 0.5, z: -0.12 },
   { paint: paintCircleStroke(0, 0, 108, 7), color: 'gold-deep', weight: 0.65, z: -0.04 },
@@ -573,6 +597,19 @@ const SPARK_LAYERS = [
   { paint: paintCircle(118, -114, 9), color: 'foreground', weight: 1.8, z: 0.12 }
 ];
 const SPARK_BOUNDS = { x: -200, y: -200, w: 400, h: 400 };
+
+// 7. Contact Finale: Soaring Golden Origami Paper-Plane / "Let's talk ↗" Signal Beacon
+const BEACON_LAYERS = [
+  { paint: paintCircleStroke(10, -10, 192, 6), color: 'slate-deep', weight: 0.36, z: -0.16 },
+  { paint: paintCircleStroke(10, -10, 134, 5), color: 'slate', weight: 0.38, z: -0.10 },
+  { paint: paintPathFill('M168 -148 L-162 -16 L-28 24 Z'), color: 'primary', weight: 1.55, z: 0.12 },
+  { paint: paintPathFill('M168 -148 L-28 24 L26 154 Z'), color: 'gold-deep', weight: 1.25, z: 0.04 },
+  { paint: paintPathStroke('M168 -148 L-28 24', 9, 'round'), color: 'foreground', weight: 2.2, z: 0.18 },
+  { paint: paintPathStroke('M-28 24 L-46 104 L12 58', 8, 'round'), color: 'gold-soft', weight: 1.4, z: 0.08 },
+  { paint: paintPathStroke('M-72 72 L-156 156 M-110 48 L-172 110 M-46 116 L-108 178', 11, 'round'), color: 'signal', weight: 3.6, z: 0.16 },
+  { paint: paintCircle(168, -148, 18), color: 'signal', weight: 4.0, z: 0.22 }
+];
+const BEACON_BOUNDS = { x: -220, y: -220, w: 440, h: 440 };
 
 function createMulberry32(seed) {
   let state = seed >>> 0;
@@ -832,20 +869,22 @@ const SCULPTURE_FRAG_SHADER = `
 `;
 
 const SECTION_FORMATION_MAP = {
-  home: 'salakot',
+  home: 'studio',
   work: 'code',
-  about: 'salakot',
+  about: 'nib',
   experience: 'layers',
   notes: 'constellation',
-  contact: 'salakot'
+  contact: 'beacon'
 };
 
 const FORMATION_LABELS = {
-  salakot: 'Salakot',
-  mark: 'W+',
+  studio: 'W+ Crest',
+  mark: 'Bars',
   code: 'Code < / >',
+  nib: 'Design Nib',
   layers: 'Stack',
-  constellation: 'Notes'
+  constellation: 'Notes',
+  beacon: 'Launch ↗'
 };
 
 class HeroParticleSculpture {
@@ -865,8 +904,8 @@ class HeroParticleSculpture {
     // Driver state
     this.time = 0;
     this.fromKey = 'mark';
-    this.toKey = 'salakot';
-    this.heroPreferredKey = 'salakot';
+    this.toKey = 'studio';
+    this.heroPreferredKey = 'studio';
     this.activeSectionId = 'home';
     this.morph = prefersReducedMotion ? 1 : 0;
     this.morphAnim = null;
@@ -934,10 +973,12 @@ class HeroParticleSculpture {
 
     const formations = {
       mark: sampleLayersToParticles(MARK_LAYERS, MARK_BOUNDS, n, 4.2, this.darkRgb, this.lightRgb, rand),
-      salakot: sampleLayersToParticles(SALAKOT_LAYERS, SALAKOT_BOUNDS, n, 3.45, this.darkRgb, this.lightRgb, rand),
+      studio: sampleLayersToParticles(STUDIO_LAYERS, STUDIO_BOUNDS, n, 3.5, this.darkRgb, this.lightRgb, rand),
       code: sampleLayersToParticles(CODE_LAYERS, CODE_BOUNDS, n, 3.35, this.darkRgb, this.lightRgb, rand),
+      nib: sampleLayersToParticles(NIB_LAYERS, NIB_BOUNDS, n, 3.4, this.darkRgb, this.lightRgb, rand),
       layers: sampleLayersToParticles(STACK_LAYERS, STACK_BOUNDS, n, 3.4, this.darkRgb, this.lightRgb, rand),
-      constellation: sampleLayersToParticles(SPARK_LAYERS, SPARK_BOUNDS, n, 3.35, this.darkRgb, this.lightRgb, rand)
+      constellation: sampleLayersToParticles(SPARK_LAYERS, SPARK_BOUNDS, n, 3.35, this.darkRgb, this.lightRgb, rand),
+      beacon: sampleLayersToParticles(BEACON_LAYERS, BEACON_BOUNDS, n, 3.45, this.darkRgb, this.lightRgb, rand)
     };
 
     this.data = { stars, formations, random };
@@ -1046,8 +1087,8 @@ class HeroParticleSculpture {
     if (!this.isWebGL || !this.gl) return;
     const gl = this.gl;
     const dark = this.isDark();
-    const fFrom = this.data.formations[fromKey] || this.data.formations.salakot;
-    const fTo = this.data.formations[toKey] || this.data.formations.salakot;
+    const fFrom = this.data.formations[fromKey] || this.data.formations.studio;
+    const fTo = this.data.formations[toKey] || this.data.formations.studio;
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufFrom);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, fFrom.positions);
@@ -1063,8 +1104,8 @@ class HeroParticleSculpture {
     if (!this.isWebGL || !this.gl) return;
     const gl = this.gl;
     const dark = this.isDark();
-    const fFrom = this.data.formations[this.fromKey] || this.data.formations.salakot;
-    const fTo = this.data.formations[this.toKey] || this.data.formations.salakot;
+    const fFrom = this.data.formations[this.fromKey] || this.data.formations.studio;
+    const fTo = this.data.formations[this.toKey] || this.data.formations.studio;
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufColorFrom);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, dark ? fFrom.colorsDark : fFrom.colorsLight);
@@ -1149,7 +1190,7 @@ class HeroParticleSculpture {
     }
     const y = window.scrollY;
     const heroH = Math.max(360, this.heroEl.offsetHeight);
-    // JuanStack Hero scroll handoff: peaks radially outward as you leave Hero, then reassembles cleanly for Work!
+    // Hero scroll handoff: peaks radially outward as you leave Hero, then reassembles cleanly for Work!
     const p = Math.max(0, Math.min(1, y / (heroH * 0.95)));
     this.scatterTarget = p < 1 ? Math.sin(p * Math.PI) * 0.78 : 0;
     this.scrollDrift = y * 0.0045;
@@ -1181,7 +1222,7 @@ class HeroParticleSculpture {
     this.activeSectionId = sectionId;
     const targetFormation = sectionId === 'home'
       ? this.heroPreferredKey
-      : (SECTION_FORMATION_MAP[sectionId] || 'salakot');
+      : (SECTION_FORMATION_MAP[sectionId] || 'studio');
 
     if (targetFormation !== this.toKey) {
       this.morphToFormation(targetFormation, sectionId === 'contact' ? 2200 : 1900, 0);
@@ -1192,8 +1233,8 @@ class HeroParticleSculpture {
 
   startInitialMorph(delayMs = 640) {
     if (prefersReducedMotion) return;
-    this.heroPreferredKey = 'salakot';
-    this.uploadFormationPair('mark', 'salakot');
+    this.heroPreferredKey = 'studio';
+    this.uploadFormationPair('mark', 'studio');
     this.morph = 0;
     this.morphAnim = {
       from: 0,
@@ -1209,10 +1250,10 @@ class HeroParticleSculpture {
     if (prefersReducedMotion) return;
     soundEngine.playPop();
     const target = this.activeSectionId === 'home'
-      ? 'salakot'
-      : (SECTION_FORMATION_MAP[this.activeSectionId] || 'salakot');
-    const source = target === 'mark' ? 'salakot' : 'mark';
-    this.heroPreferredKey = 'salakot';
+      ? 'studio'
+      : (SECTION_FORMATION_MAP[this.activeSectionId] || 'studio');
+    const source = target === 'mark' ? 'studio' : 'mark';
+    this.heroPreferredKey = 'studio';
     this.uploadFormationPair(source, target);
     this.morph = 0;
     this.flash = 0.55;
@@ -1229,22 +1270,22 @@ class HeroParticleSculpture {
 
   toggleMorph() {
     if (prefersReducedMotion) return;
-    const next = this.toKey === 'salakot' ? 'mark' : 'salakot';
+    const next = this.toKey === 'studio' ? 'mark' : 'studio';
     this.heroPreferredKey = next;
-    soundEngine.playTick(next === 'salakot' ? 680 : 520, 0.032);
+    soundEngine.playTick(next === 'studio' ? 680 : 520, 0.032);
     this.morphToFormation(next, 2150, 0);
   }
 
-  triggerFlash(peak = 1.0) {
+  triggerFlash(peak = 0.85) {
     if (prefersReducedMotion) return;
-    this.flashAnim = { startAt: performance.now(), upDur: 200, downDur: 1550, peak };
+    this.flashAnim = { startAt: performance.now(), upDur: 180, downDur: 950, peak };
   }
 
   updateChipLabel() {
     const label = document.querySelector('.morph-chip-label');
     if (!label) return;
-    const currentName = FORMATION_LABELS[this.toKey] || 'Salakot';
-    const altName = this.toKey === 'salakot' ? 'W+' : 'Salakot';
+    const currentName = FORMATION_LABELS[this.toKey] || 'W+ Crest';
+    const altName = this.toKey === 'studio' ? 'Bars' : 'W+ Crest';
     label.textContent = `Morph · ${currentName} ↔ ${altName}`;
   }
 
@@ -1414,8 +1455,8 @@ class HeroParticleSculpture {
       ctx.clearRect(0, 0, this.w, this.h);
       ctx.globalAlpha = this.curOpacity;
       ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-      const fFrom = this.data.formations[this.fromKey] || this.data.formations.salakot;
-      const fTo = this.data.formations[this.toKey] || this.data.formations.salakot;
+      const fFrom = this.data.formations[this.fromKey] || this.data.formations.studio;
+      const fTo = this.data.formations[this.toKey] || this.data.formations.studio;
       const colB = dark ? fTo.colorsDark : fTo.colorsLight;
       const cx = this.w * 0.5 + (this.curPosX / (worldW / 2)) * (this.w * 0.5);
       const cy = this.h * 0.5 - (this.curPosY / (worldH / 2)) * (this.h * 0.5);

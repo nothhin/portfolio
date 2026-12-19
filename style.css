@@ -932,7 +932,7 @@ body.sheet-open .particle-stage-fixed {
   opacity: 0.35;
 }
 
-/* 3D WebGL Hero Particle Sculpture Stage (JuanStack-inspired) */
+/* 3D WebGL Hero Particle Sculpture Stage */
 .hero-particle-stage {
   position: absolute;
   inset: 0;
