@@ -2056,8 +2056,11 @@ const particleStageFixed = document.getElementById('particle-stage-fixed');
 const heroSectionEl = document.getElementById('home');
 const introShutter = document.getElementById('intro-shutter');
 
+let sweepTextRevealsFn = null;
+
 function sweepVisibleReveals() {
   starBuilder?.sweepVisible();
+  sweepTextRevealsFn?.();
 }
 
 function replayHeroMorph() {
@@ -2071,7 +2074,7 @@ function initTextReveals() {
   ];
   if (!targets.length) return;
 
-  if (prefersReducedMotion || typeof IntersectionObserver === 'undefined') {
+  if (prefersReducedMotion) {
     targets.forEach((el) => el.classList.add('text-revealed', 'text-settled'));
     return;
   }
@@ -2100,7 +2103,7 @@ function initTextReveals() {
       if (el.classList.contains('text-revealed')) {
         el.classList.add('text-settled');
       }
-    }, 1160 + delay);
+    }, 1150 + delay);
   };
 
   const resetEl = (el) => {
@@ -2108,35 +2111,50 @@ function initTextReveals() {
     el.classList.remove('text-revealed', 'text-settled');
   };
 
-  // Immediately settle anything already above the viewport on load
-  const vh = window.innerHeight;
-  targets.forEach((el) => {
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return;
-    if (r.bottom < 0) {
-      el.classList.add('text-revealed', 'text-settled');
-    } else if (r.top < vh * 0.92) {
-      revealEl(el);
-    }
-  });
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      const curVh = window.innerHeight;
-      entries.forEach((entry) => {
-        const el = entry.target;
-        if (entry.isIntersecting) {
-          revealEl(el);
-        } else if (entry.boundingClientRect.top > curVh + 24) {
-          // Reset only once scrolled completely below viewport so scrolling back down replays cleanly
-          resetEl(el);
+  const sweep = () => {
+    const curVh = window.innerHeight || 800;
+    for (let i = 0; i < targets.length; i++) {
+      const el = targets[i];
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      if (r.bottom < 0) {
+        if (!el.classList.contains('text-settled')) {
+          el.classList.add('text-revealed', 'text-settled');
         }
-      });
-    },
-    { threshold: 0.05, rootMargin: '0px 0px -2% 0px' }
-  );
+      } else if (r.top < curVh * 0.96) {
+        revealEl(el);
+      } else if (r.top > curVh * 1.15 && el.classList.contains('text-revealed')) {
+        resetEl(el);
+      }
+    }
+  };
 
-  targets.forEach((el) => io.observe(el));
+  sweepTextRevealsFn = sweep;
+
+  // Arm the CSS hidden state ONLY now that JS reveal sweeping is guaranteed live
+  document.documentElement.classList.add('text-reveal-ready');
+  sweep();
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const io = new IntersectionObserver(
+      (entries) => {
+        const curVh = window.innerHeight || 800;
+        entries.forEach((entry) => {
+          const el = entry.target;
+          if (entry.isIntersecting) {
+            revealEl(el);
+          } else if (entry.boundingClientRect.top > curVh * 1.15) {
+            resetEl(el);
+          }
+        });
+      },
+      { threshold: 0.01 }
+    );
+    targets.forEach((el) => io.observe(el));
+  }
+
+  window.addEventListener('load', sweep, { once: true });
+  setTimeout(sweep, 350);
 
   window.__revealCardTexts = (card) => {
     card.querySelectorAll('[data-b="h"]:not([data-scroll-illuminate]), [data-b="t"]:not(.signature-block)').forEach((el) => {
