@@ -1546,44 +1546,81 @@ function createGlowSprites(colors, isDark) {
 function buildElementParticleCloud(el, seed) {
   const rand = createMulberry32(seed);
   const kind = el.getAttribute('data-b') || 'box';
-  const isCard = el.classList.contains('project-card') || el.classList.contains('now-card') || el.classList.contains('principles') || el.classList.contains('booking-block');
+  const isImg = kind === 'img';
+  const isText = kind === 'h' || kind === 't';
+  const isCard = el.classList.contains('now-card') || el.classList.contains('principles') || el.classList.contains('booking-form');
   const isMobile = window.innerWidth < 700;
-  const count = isCard ? (isMobile ? 64 : 118) : kind === 'h' ? (isMobile ? 48 : 82) : kind === 'img' ? (isMobile ? 56 : 96) : (isMobile ? 42 : 66);
+  const count = isImg
+    ? (isMobile ? 68 : 128)
+    : isCard
+      ? (isMobile ? 58 : 104)
+      : kind === 'h'
+        ? (isMobile ? 46 : 78)
+        : (isMobile ? 40 : 66);
 
   const pts = [];
+  const lineBands = kind === 'h' ? 2 : 3;
+
   for (let i = 0; i < count; i++) {
     let nx;
     let ny;
-    // 55% along crisp perimeter & corners so the exact element silhouette assembles out of particles,
-    // 45% across interior so the body materializes like the Hero W+ crest!
-    if (i < count * 0.55) {
-      const side = Math.floor(rand() * 4);
-      const t = rand();
-      const jitter = (rand() - 0.5) * 0.035;
-      if (side === 0) { nx = t; ny = clamp01(jitter); }
-      else if (side === 1) { nx = clamp01(1 + jitter); ny = t; }
-      else if (side === 2) { nx = t; ny = clamp01(1 + jitter); }
-      else { nx = clamp01(jitter); ny = t; }
+
+    if (isImg) {
+      // Pics: 45% crisp rectangular frame border + 55% photographic interior mosaic grid
+      if (i < count * 0.45) {
+        const side = Math.floor(rand() * 4);
+        const t = rand();
+        const jitter = (rand() - 0.5) * 0.03;
+        if (side === 0) { nx = t; ny = clamp01(jitter); }
+        else if (side === 1) { nx = clamp01(1 + jitter); ny = t; }
+        else if (side === 2) { nx = t; ny = clamp01(1 + jitter); }
+        else { nx = clamp01(jitter); ny = t; }
+      } else {
+        const gridIdx = i - Math.floor(count * 0.45);
+        const cols = isMobile ? 7 : 10;
+        const rows = Math.max(4, Math.ceil((count * 0.55) / cols));
+        const gx = (gridIdx % cols) + 0.15 + rand() * 0.7;
+        const gy = (Math.floor(gridIdx / cols) % rows) + 0.15 + rand() * 0.7;
+        nx = clamp01(gx / cols);
+        ny = clamp01(gy / rows);
+      }
+    } else if (isText) {
+      // Text & headings: particles cluster along crisp horizontal typographic text lines!
+      const band = i % lineBands;
+      const bandCenter = (band + 0.5) / lineBands;
+      nx = 0.02 + rand() * 0.94;
+      ny = clamp01(bandCenter + (rand() - 0.5) * (0.38 / lineBands));
     } else {
-      nx = 0.04 + rand() * 0.92;
-      ny = 0.06 + rand() * 0.88;
+      // Boxes / cards / forms: 55% perimeter + 45% interior
+      if (i < count * 0.55) {
+        const side = Math.floor(rand() * 4);
+        const t = rand();
+        const jitter = (rand() - 0.5) * 0.035;
+        if (side === 0) { nx = t; ny = clamp01(jitter); }
+        else if (side === 1) { nx = clamp01(1 + jitter); ny = t; }
+        else if (side === 2) { nx = t; ny = clamp01(1 + jitter); }
+        else { nx = clamp01(jitter); ny = t; }
+      } else {
+        nx = 0.04 + rand() * 0.92;
+        ny = 0.06 + rand() * 0.88;
+      }
     }
 
-    // Outward 3D radial direction from element center + organic variance (exact inverse of Hero scatter)
-    let dx = (nx - 0.5) * 1.8 + (rand() - 0.5) * 1.1;
-    let dy = (ny - 0.5) * 1.8 + (rand() - 0.5) * 1.1;
+    // Outward 3D radial direction from element center (exact inverse of Hero scatter)
+    let dx = (nx - 0.5) * (isText ? 1.4 : 1.85) + (rand() - 0.5) * 1.1;
+    let dy = (ny - 0.5) * (isText ? 2.1 : 1.85) + (rand() - 0.5) * 1.1;
     const len = Math.hypot(dx, dy) || 1;
     dx /= len;
     dy /= len;
 
-    // Color bias: warm gold/amber majority with glowing electric-cyan & ivory focal sparks (matching W+ crest)
+    // Color bias: warm gold/amber majority with glowing electric-cyan & ivory focal sparks
     const roll = rand();
     let colorIdx = 0;
-    if (roll < 0.34) colorIdx = 0;      // primary gold
-    else if (roll < 0.56) colorIdx = 1; // electric cyan
-    else if (roll < 0.72) colorIdx = 2; // soft gold
-    else if (roll < 0.84) colorIdx = 3; // deep amber
-    else if (roll < 0.93) colorIdx = 4; // ivory
+    if (roll < 0.34) colorIdx = 0;
+    else if (roll < 0.56) colorIdx = 1;
+    else if (roll < 0.72) colorIdx = 2;
+    else if (roll < 0.84) colorIdx = 3;
+    else if (roll < 0.93) colorIdx = 4;
     else colorIdx = roll < 0.97 ? 5 : 6;
 
     pts.push({
@@ -1591,15 +1628,50 @@ function buildElementParticleCloud(el, seed) {
       ny,
       dirX: dx,
       dirY: dy,
-      spread: (isCard ? 120 : 85) + rand() * (isCard ? 250 : 185),
-      curl: (rand() - 0.5) * 1.35,
-      r: 2.6 + rand() * 3.8,
+      spread: (isImg ? 125 : isText ? 72 : 105) + rand() * (isImg ? 235 : isText ? 155 : 210),
+      curl: (rand() - 0.5) * (isText ? 0.95 : 1.35),
+      r: (isText ? 2.2 : 2.6) + rand() * (isText ? 3.0 : 3.8),
       colorIdx,
       phase: rand() * Math.PI * 2,
       stagger: rand() * 0.24
     });
   }
   return pts;
+}
+
+function tintImageParticlesFromImg(item) {
+  const img = item.el.querySelector('img');
+  if (!img || !img.complete || !img.naturalWidth) return;
+  const src = img.getAttribute('src') || '';
+  if (/^https?:\/\//i.test(src)) return; // Skip cross-origin images cleanly without CORS taint
+  try {
+    const sw = 18;
+    const sh = 12;
+    const off = document.createElement('canvas');
+    off.width = sw;
+    off.height = sh;
+    const g = off.getContext('2d', { willReadFrequently: true });
+    if (!g) return;
+    g.drawImage(img, 0, 0, sw, sh);
+    const data = g.getImageData(0, 0, sw, sh).data;
+    const pts = item.particles;
+    // Map each interior pixel's luminance/hue onto the closest glowing theme sprite index
+    for (let i = Math.floor(pts.length * 0.45); i < pts.length; i++) {
+      const pt = pts[i];
+      const px = Math.min(sw - 1, Math.floor(pt.nx * sw));
+      const py = Math.min(sh - 1, Math.floor(pt.ny * sh));
+      const o = (py * sw + px) * 4;
+      const r = data[o];
+      const gr = data[o + 1];
+      const b = data[o + 2];
+      if (b > r + 18) pt.colorIdx = b > 170 ? 1 : 6;      // cool blues -> electric cyan / sky
+      else if (r > b + 28) pt.colorIdx = gr > 140 ? 0 : 5; // warm tones -> gold / coral-amber
+      else if ((r + gr + b) / 3 > 195) pt.colorIdx = 4;    // bright UI highlights -> ivory
+      else pt.colorIdx = 2;                                 // neutral midtones -> soft champagne
+    }
+  } catch {
+    // Fallback cleanly to default palette
+  }
 }
 
 class ReverseScatterAssembler {
@@ -1762,6 +1834,11 @@ class ReverseScatterAssembler {
       item.progress = this.computeTargetProgress(r.top, r.width, r.height, sy);
       item.wasBuilt = item.progress >= 0.96;
       this.applyDomState(item);
+      if (el.getAttribute('data-b') === 'img') {
+        const img = el.querySelector('img');
+        if (img?.complete) tintImageParticlesFromImg(item);
+        else img?.addEventListener('load', () => tintImageParticlesFromImg(item), { once: true });
+      }
       return item;
     });
 
@@ -2674,6 +2751,7 @@ filterButtons.forEach((button) => {
       card.classList.remove('filter-entering');
       if (show) {
         starBuilder?.finishImmediately(card);
+        card.querySelectorAll('[data-b]').forEach((child) => starBuilder?.finishImmediately(child));
         card.classList.add('star-built');
         card.style.animationDelay = `${Math.min(visible * 45, 220)}ms`;
         void card.offsetWidth;

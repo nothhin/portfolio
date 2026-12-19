@@ -543,7 +543,8 @@ html.js main .section [data-b].star-built {
   30% { box-shadow: 0 0 30px -5px rgba(255, 193, 7, 0.36), inset 0 0 0 1px rgba(24, 216, 255, 0.30); }
   100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
 }
-html.js .project-card.star-built .project-visual,
+html.js .project-visual.star-built,
+html.js .portrait.star-built,
 html.js .now-card.star-built,
 html.js .principles.star-built {
   animation: ember-materialize 0.95s var(--ease) both;
@@ -3127,7 +3128,8 @@ html.xray-mode body {
   .eyebrow-line { transform: scaleX(1) !important; }
   .ambient-spotlight, .star-builder { display: none !important; }
   html.js [data-b] { opacity: 1 !important; clip-path: none !important; transform: none !important; filter: none !important; transition: none !important; animation: none !important; }
-  html.js .project-card.star-built .project-visual,
+  html.js .project-visual.star-built,
+  html.js .portrait.star-built,
   html.js .now-card.star-built,
   html.js .principles.star-built { animation: none !important; }
 }
