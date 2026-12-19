@@ -502,38 +502,62 @@ body.loaded .ambient-spotlight { opacity: 1; }
   font-variant-numeric: tabular-nums;
 }
 
-/* Golden-Ember Scroll-Reveal Entrance (syncs with full-page WebGL particles) */
-html.js [data-b]:not(.in-view) {
+/* Foreground Starlight Particle Builder Canvas (colorful glowing dots & stars) */
+.star-builder {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 55;
+  pointer-events: none;
+}
+
+/* Starlight Particle-Builder Scroll Reveal States */
+html.js [data-b="h"]:not(.star-built),
+html.js [data-b="t"]:not(.star-built) {
+  clip-path: inset(-10px var(--burn-r, 100%) -10px -10px);
+  will-change: clip-path;
+}
+html.js [data-b="h"].star-built,
+html.js [data-b="t"].star-built {
+  clip-path: none;
+}
+
+html.js [data-b="box"]:not(.star-staging):not(.star-built),
+html.js [data-b="img"]:not(.star-staging):not(.star-built) {
   opacity: 0;
-  transform: translateY(22px) scale(0.988);
-  filter: blur(4px);
+  transform: translateY(16px) scale(0.988);
 }
-html.js [data-b] {
-  transition: opacity 0.78s var(--ease), transform 0.82s var(--ease), filter 0.72s var(--ease);
+html.js [data-b="box"].star-staging:not(.star-built),
+html.js [data-b="img"].star-staging:not(.star-built) {
+  opacity: 0.24;
+  transform: translateY(6px) scale(0.995);
+  transition: opacity 0.32s var(--ease), transform 0.36s var(--ease);
 }
-html.js [data-b].in-view {
+html.js [data-b="box"].star-built,
+html.js [data-b="img"].star-built {
   opacity: 1;
   transform: none;
-  filter: none;
+  transition: opacity 0.56s var(--ease), transform 0.62s var(--ease);
 }
 
 @keyframes ember-materialize {
   0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
-  35% { box-shadow: 0 0 28px -6px rgba(255, 193, 7, 0.34), inset 0 0 0 1px rgba(255, 193, 7, 0.28); }
+  30% { box-shadow: 0 0 30px -5px rgba(255, 193, 7, 0.38), inset 0 0 0 1px rgba(24, 216, 255, 0.32); }
   100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
 }
-html.js .project-card.in-view .project-visual,
-html.js .now-card.in-view,
-html.js .principles.in-view {
-  animation: ember-materialize 1.15s var(--ease) both;
+html.js .project-card.star-built .project-visual,
+html.js .now-card.star-built,
+html.js .principles.star-built {
+  animation: ember-materialize 1.05s var(--ease) both;
 }
 
 /* Focus safety: keyboard users never land on an unrevealed element */
 html.js [data-b]:focus-within,
 html.js [data-b]:focus-visible {
-  opacity: 1;
-  transform: none;
-  filter: none;
+  opacity: 1 !important;
+  clip-path: none !important;
+  transform: none !important;
 }
 
 .skip-link {
@@ -3108,9 +3132,9 @@ html.xray-mode body {
   .signature-path, .signature-flourish { stroke-dashoffset: 0 !important; }
   body.sheet-open main, body.sheet-open .sidebar { transform: none !important; filter: none !important; }
   .eyebrow-line { transform: scaleX(1) !important; }
-  .ambient-spotlight { display: none !important; }
-  html.js [data-b] { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; animation: none !important; }
-  html.js .project-card.in-view .project-visual,
-  html.js .now-card.in-view,
-  html.js .principles.in-view { animation: none !important; }
+  .ambient-spotlight, .star-builder { display: none !important; }
+  html.js [data-b] { opacity: 1 !important; clip-path: none !important; transform: none !important; filter: none !important; transition: none !important; animation: none !important; }
+  html.js .project-card.star-built .project-visual,
+  html.js .now-card.star-built,
+  html.js .principles.star-built { animation: none !important; }
 }

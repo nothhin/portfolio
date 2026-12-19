@@ -13,7 +13,7 @@ const soundEngine = {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     if (!this.ctx) this.ctx = new AudioCtx();
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => { });
     return this.ctx;
   },
   playTick(freq = 640, gainPeak = 0.035) {
@@ -1331,10 +1331,10 @@ class HeroParticleSculpture {
       notes: 0.02
     };
     const opMap = {
-      work: isDesktop ? 0.48 : 0.16,
-      about: isDesktop ? 0.52 : 0.18,
-      experience: isDesktop ? 0.50 : 0.16,
-      notes: isDesktop ? 0.52 : 0.18
+      work: isDesktop ? 0.24 : 0.12,
+      about: isDesktop ? 0.28 : 0.14,
+      experience: isDesktop ? 0.26 : 0.12,
+      notes: isDesktop ? 0.28 : 0.14
     };
     return {
       posX: isDesktop ? 0.36 * worldW : 0.12 * worldW,
@@ -1493,59 +1493,547 @@ class HeroParticleSculpture {
   };
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Foreground Starlight Particle Builder (Swarm-Style Scroll Assembly with   */
+/*  Colorful Glowing Dots, 4-Point Stars & Burn-Line Sweeps)                  */
+/* -------------------------------------------------------------------------- */
+const STAR_DARK_PALETTE = ['#FFC107', '#18D8FF', '#F6D999', '#D98B27', '#F6F4EE', '#FF9F68', '#7DD3FC'];
+const STAR_LIGHT_PALETTE = ['#D97706', '#0284C7', '#B45309', '#78350F', '#0369A1', '#EA580C', '#18181B'];
+
+function drawStar4(ctx, x, y, r, color, alpha, rot = 0) {
+  if (alpha <= 0.01 || r <= 0.3) return;
+  ctx.save();
+  ctx.translate(x, y);
+  if (rot) ctx.rotate(rot);
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  const inner = r * 0.24;
+  for (let i = 0; i < 8; i++) {
+    const rad = i % 2 === 0 ? r : inner;
+    const ang = (i * Math.PI) / 4;
+    const px = Math.cos(ang) * rad;
+    const py = Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGlowingDot(ctx, x, y, r, color, alpha, isDark) {
+  if (alpha <= 0.01 || r <= 0.2) return;
+  ctx.save();
+  if (isDark) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha * 0.32));
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function pointOnRectPerimeter(rect, u) {
+  const w = Math.max(1, rect.width);
+  const h = Math.max(1, rect.height);
+  const perim = 2 * (w + h);
+  let d = (((u % 1) + 1) % 1) * perim;
+  if (d <= w) return { x: rect.left + d, y: rect.top };
+  d -= w;
+  if (d <= h) return { x: rect.right, y: rect.top + d };
+  d -= h;
+  if (d <= w) return { x: rect.right - d, y: rect.bottom };
+  d -= w;
+  return { x: rect.left, y: rect.bottom - d };
+}
+
+class StarlightBuilder {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.w = window.innerWidth;
+    this.h = window.innerHeight;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.tasks = [];
+    this.sparks = [];
+    this.ambient = [];
+    this.builtSet = new WeakSet();
+    this.startedSet = new WeakSet();
+    this.raf = 0;
+    this.lastTime = 0;
+    this.lastTrailAt = 0;
+    this.observer = null;
+
+    this.resize();
+    this.seedAmbientStars();
+    window.addEventListener('resize', () => this.resize());
+
+    if (!prefersReducedMotion) {
+      this.bindPointerInteractions();
+      this.ensureLoop();
+    }
+  }
+
+  isDark() {
+    return root.dataset.theme === 'dark';
+  }
+
+  palette() {
+    return this.isDark() ? STAR_DARK_PALETTE : STAR_LIGHT_PALETTE;
+  }
+
+  pickColor() {
+    const p = this.palette();
+    return p[Math.floor(Math.random() * p.length)];
+  }
+
+  resize() {
+    this.w = window.innerWidth;
+    this.h = window.innerHeight;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
+  }
+
+  seedAmbientStars() {
+    this.ambient = [];
+    const count = this.w < 700 ? 18 : 34;
+    for (let i = 0; i < count; i++) {
+      this.ambient.push({
+        x: Math.random() * this.w,
+        y: Math.random() * this.h,
+        r: 1.1 + Math.random() * 2.1,
+        star: Math.random() < 0.42,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.7 + Math.random() * 1.4,
+        driftX: (Math.random() - 0.5) * 9,
+        driftY: -4 - Math.random() * 9,
+        colorIdx: Math.floor(Math.random() * STAR_DARK_PALETTE.length)
+      });
+    }
+  }
+
+  bindPointerInteractions() {
+    if (isFinePointer) {
+      window.addEventListener('pointermove', (e) => {
+        const now = performance.now();
+        if (now - this.lastTrailAt < 34) return;
+        this.lastTrailAt = now;
+        this.emitSpark(e.clientX + (Math.random() - 0.5) * 8, e.clientY + (Math.random() - 0.5) * 8, {
+          vx: (Math.random() - 0.5) * 28,
+          vy: -14 - Math.random() * 26,
+          r: 1.4 + Math.random() * 2.4,
+          star: Math.random() < 0.45,
+          life: 0.55 + Math.random() * 0.35
+        });
+      }, { passive: true });
+    }
+
+    window.addEventListener('click', (e) => {
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, button, a')) return;
+      this.emitBurst(e.clientX, e.clientY, 14);
+    }, { passive: true });
+  }
+
+  emitSpark(x, y, opts = {}) {
+    if (prefersReducedMotion || this.sparks.length > 420) return;
+    this.sparks.push({
+      x,
+      y,
+      vx: opts.vx ?? (Math.random() - 0.5) * 85,
+      vy: opts.vy ?? (Math.random() - 0.5) * 85 - 20,
+      r: opts.r ?? (1.6 + Math.random() * 2.6),
+      star: opts.star ?? Math.random() < 0.38,
+      color: opts.color ?? this.pickColor(),
+      life: opts.life ?? (0.55 + Math.random() * 0.45),
+      age: 0,
+      rot: Math.random() * Math.PI
+    });
+    this.ensureLoop();
+  }
+
+  emitBurst(x, y, count = 18, customColors = null) {
+    if (prefersReducedMotion) return;
+    const cols = customColors || this.palette();
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+      const spd = 45 + Math.random() * 140;
+      this.emitSpark(x, y, {
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 12,
+        r: 1.8 + Math.random() * 3.1,
+        star: Math.random() < 0.5,
+        color: cols[i % cols.length],
+        life: 0.55 + Math.random() * 0.45
+      });
+    }
+  }
+
+  observeAll() {
+    const els = [...document.querySelectorAll('[data-b]')];
+    if (!els.length) return;
+    if (prefersReducedMotion) {
+      els.forEach((el) => {
+        el.classList.add('star-built');
+        this.builtSet.add(el);
+      });
+      return;
+    }
+
+    const heroEls = els.filter((el) => el.closest('#home'));
+    const belowEls = els.filter((el) => !el.closest('#home'));
+
+    // Hero elements sweep cleanly right after shutter opens
+    heroEls.forEach((el, idx) => {
+      setTimeout(() => this.triggerBuild(el), 90 + idx * 90);
+    });
+
+    if (this.observer) this.observer.disconnect();
+    this.observer = new IntersectionObserver((entries) => {
+      let stagger = 0;
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        this.observer.unobserve(el);
+        if (!this.startedSet.has(el)) {
+          setTimeout(() => this.triggerBuild(el), stagger);
+          stagger = Math.min(stagger + 65, 220);
+        }
+      });
+    }, { rootMargin: '0px 0px -5% 0px', threshold: 0.03 });
+
+    belowEls.forEach((el) => this.observer.observe(el));
+    requestAnimationFrame(() => this.sweepVisible());
+  }
+
+  sweepVisible() {
+    if (prefersReducedMotion) return;
+    const vh = window.innerHeight;
+    let stagger = 0;
+    document.querySelectorAll('[data-b]:not(.star-built)').forEach((el) => {
+      if (this.startedSet.has(el)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      if (r.top < vh * 0.96 && r.bottom > -20) {
+        setTimeout(() => this.triggerBuild(el), stagger);
+        stagger = Math.min(stagger + 55, 200);
+      } else if (r.bottom <= -20) {
+        // Scrolled completely past above viewport: snap built instantly so going back up never hides it
+        this.finishImmediately(el);
+      }
+    });
+  }
+
+  finishImmediately(el) {
+    el.style.removeProperty('--burn-r');
+    el.classList.remove('star-staging');
+    el.classList.add('star-built');
+    this.startedSet.add(el);
+    this.builtSet.add(el);
+  }
+
+  triggerBuild(el) {
+    if (!el || this.startedSet.has(el) || this.builtSet.has(el)) return;
+    if (prefersReducedMotion) {
+      this.finishImmediately(el);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) {
+      this.finishImmediately(el);
+      return;
+    }
+
+    this.startedSet.add(el);
+    const kind = el.getAttribute('data-b') || 'box';
+    const isText = kind === 'h' || kind === 't';
+    const duration = kind === 'h' ? 580 : kind === 't' ? 520 : 740;
+    const cols = this.palette();
+
+    if (isText) {
+      el.style.setProperty('--burn-r', '100%');
+      this.tasks.push({
+        el,
+        kind,
+        startAt: performance.now(),
+        duration,
+        colorA: cols[0],
+        colorB: cols[1],
+        lastEmit: 0
+      });
+    } else {
+      el.classList.add('star-staging');
+      const dotCount = Math.min(64, Math.max(24, Math.round((r.width + r.height) / 16)));
+      const flock = [];
+      for (let i = 0; i < dotCount; i++) {
+        const u = i / dotCount;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 55 + Math.random() * 140;
+        const target = pointOnRectPerimeter(r, u);
+        flock.push({
+          u,
+          sx: target.x + Math.cos(angle) * dist,
+          sy: target.y + Math.sin(angle) * dist,
+          r: 1.5 + Math.random() * 2.5,
+          star: i % 4 === 0,
+          color: cols[i % cols.length],
+          delay: Math.random() * 0.14
+        });
+      }
+      this.tasks.push({
+        el,
+        kind,
+        startAt: performance.now(),
+        duration,
+        flock,
+        revealed: false,
+        colorA: cols[0],
+        colorB: cols[1]
+      });
+    }
+
+    this.ensureLoop();
+  }
+
+  rebuildVisible() {
+    if (prefersReducedMotion) return;
+    const vh = window.innerHeight;
+    let stagger = 0;
+    document.querySelectorAll('[data-b]').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      if (r.top < vh * 0.98 && r.bottom > 10) {
+        this.startedSet.delete(el);
+        this.builtSet.delete(el);
+        el.classList.remove('star-built', 'star-staging');
+        if (el.getAttribute('data-b') === 'h' || el.getAttribute('data-b') === 't') {
+          el.style.setProperty('--burn-r', '100%');
+        }
+        setTimeout(() => this.triggerBuild(el), stagger);
+        stagger = Math.min(stagger + 70, 320);
+      }
+    });
+  }
+
+  ensureLoop() {
+    if (!this.raf && !document.hidden) {
+      this.lastTime = performance.now();
+      this.raf = requestAnimationFrame(this.frame);
+    }
+  }
+
+  frame = (now) => {
+    if (document.hidden) {
+      this.raf = 0;
+      return;
+    }
+    const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+    this.lastTime = now;
+
+    const ctx = this.ctx;
+    const dark = this.isDark();
+    const cols = this.palette();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+
+    // 1. Subtle drifting colorful stardust across the viewport
+    const tSec = now * 0.001;
+    for (let i = 0; i < this.ambient.length; i++) {
+      const a = this.ambient[i];
+      a.x = (a.x + a.driftX * dt + this.w) % this.w;
+      a.y = (a.y + (a.driftY - scrollVelocity * 2.2) * dt + this.h) % this.h;
+      const tw = 0.16 + 0.34 * (0.5 + 0.5 * Math.sin(tSec * a.speed + a.phase));
+      const color = cols[a.colorIdx % cols.length];
+      if (a.star) {
+        drawStar4(ctx, a.x, a.y, a.r * 2.1, color, tw * (dark ? 0.9 : 0.7), tSec * 0.4 + a.phase);
+      } else {
+        drawGlowingDot(ctx, a.x, a.y, a.r * 0.72, color, tw * (dark ? 0.85 : 0.65), dark);
+      }
+    }
+
+    // 2. Active starlight element-building tasks
+    for (let i = this.tasks.length - 1; i >= 0; i--) {
+      const task = this.tasks[i];
+      const p = Math.min(1, Math.max(0, (now - task.startAt) / task.duration));
+      const rect = task.el.getBoundingClientRect();
+
+      if (rect.width === 0 && rect.height === 0) {
+        this.finishImmediately(task.el);
+        this.tasks.splice(i, 1);
+        continue;
+      }
+
+      if (task.kind === 'h' || task.kind === 't') {
+        const eased = 1 - Math.pow(1 - p, 3);
+        const remPct = Math.max(0, (1 - eased) * 100);
+        task.el.style.setProperty('--burn-r', `${remPct.toFixed(2)}%`);
+
+        const sweepX = rect.left + rect.width * eased;
+        const h = Math.max(18, rect.height);
+        const bandDots = Math.min(26, Math.max(10, Math.round(h / 4)));
+
+        // Glowing colorful ember burn-line sweeping across the text
+        for (let d = 0; d < bandDots; d++) {
+          const frac = (d + 0.5) / bandDots;
+          const jitterX = (Math.sin(now * 0.03 + d * 7.1) * 6);
+          const py = rect.top + frac * h;
+          const color = cols[(d + Math.floor(p * 12)) % cols.length];
+          const sz = 1.4 + (d % 3) * 0.7;
+          drawGlowingDot(ctx, sweepX + jitterX, py, sz, color, (1 - p * 0.25) * 0.95, dark);
+        }
+
+        // Lead twinkling 4-point comet star riding the burn-line
+        const starY = rect.top + h * 0.5 + Math.sin(p * Math.PI * 3) * Math.min(12, h * 0.22);
+        drawStar4(ctx, sweepX, starY, task.kind === 'h' ? 11 : 8, task.colorA, 0.98, p * 4.5);
+        drawStar4(ctx, sweepX - 4, starY + 3, task.kind === 'h' ? 6.5 : 5, task.colorB, 0.9, -p * 5.2);
+
+        if (now - task.lastEmit > 22 && p < 0.94) {
+          task.lastEmit = now;
+          for (let s = 0; s < 2; s++) {
+            this.emitSpark(sweepX, rect.top + Math.random() * h, {
+              vx: -25 - Math.random() * 55,
+              vy: (Math.random() - 0.65) * 48,
+              r: 1.5 + Math.random() * 2.2,
+              star: Math.random() < 0.4,
+              life: 0.45 + Math.random() * 0.35
+            });
+          }
+        }
+
+        if (p >= 1) {
+          this.finishImmediately(task.el);
+          this.emitBurst(rect.right - 4, rect.top + h * 0.5, task.kind === 'h' ? 10 : 6);
+          this.tasks.splice(i, 1);
+        }
+      } else {
+        // Box / Card / Image: Phase 1 (flock converges & twin star comets trace perimeter),
+        // Phase 2 (luminous particle scan sweeps top-to-bottom as card materializes!)
+        if (p < 0.52) {
+          const ph = p / 0.52;
+          const ease = 1 - Math.pow(1 - ph, 3);
+
+          // Converging colorful dots & stars landing on perimeter
+          for (let k = 0; k < task.flock.length; k++) {
+            const pt = task.flock[k];
+            const lp = Math.max(0, Math.min(1, (ph - pt.delay) / (1 - pt.delay)));
+            const le = 1 - Math.pow(1 - lp, 3);
+            const target = pointOnRectPerimeter(rect, pt.u);
+            const swirl = Math.sin(lp * Math.PI) * 26;
+            const x = pt.sx + (target.x - pt.sx) * le + Math.cos(pt.u * 18) * swirl;
+            const y = pt.sy + (target.y - pt.sy) * le + Math.sin(pt.u * 18) * swirl;
+            if (pt.star) {
+              drawStar4(ctx, x, y, pt.r * 2.3, pt.color, 0.92, lp * 3.5);
+            } else {
+              drawGlowingDot(ctx, x, y, pt.r, pt.color, 0.9, dark);
+            }
+          }
+
+          // Twin radiant 4-point comet stars tracing opposite halves of the card border
+          const c1 = pointOnRectPerimeter(rect, ease * 0.52);
+          const c2 = pointOnRectPerimeter(rect, 0.5 + ease * 0.52);
+          drawStar4(ctx, c1.x, c1.y, 10.5, task.colorA, 0.98, ph * 6);
+          drawStar4(ctx, c2.x, c2.y, 9.5, task.colorB, 0.96, -ph * 6);
+        } else {
+          if (!task.revealed) {
+            task.revealed = true;
+            task.el.classList.remove('star-staging');
+            task.el.classList.add('star-built');
+            this.builtSet.add(task.el);
+            // Sparkle all 4 corners on reveal
+            [
+              [rect.left, rect.top],
+              [rect.right, rect.top],
+              [rect.right, rect.bottom],
+              [rect.left, rect.bottom]
+            ].forEach(([cx, cy]) => this.emitBurst(cx, cy, 4));
+          }
+
+          const ph = (p - 0.52) / 0.48;
+          const ease = 1 - Math.pow(1 - ph, 2);
+          const scanY = rect.top + rect.height * ease;
+          const fade = 1 - ph;
+
+          // Horizontal colorful starlight scan curtain sweeping across the card
+          const scanDots = Math.min(34, Math.max(12, Math.round(rect.width / 18)));
+          for (let s = 0; s < scanDots; s++) {
+            const sx = rect.left + ((s + 0.5) / scanDots) * rect.width;
+            const sy = scanY + Math.sin(s * 1.9 + now * 0.02) * 5;
+            const color = cols[(s + Math.floor(ph * 8)) % cols.length];
+            if (s % 5 === 0) {
+              drawStar4(ctx, sx, sy, 6.2 * (0.6 + fade * 0.5), color, fade * 0.95, ph * 4 + s);
+            } else {
+              drawGlowingDot(ctx, sx, sy, 1.8, color, fade * 0.85, dark);
+            }
+          }
+
+          // Release perimeter dots gently outward as fading stardust
+          for (let k = 0; k < task.flock.length; k += 2) {
+            const pt = task.flock[k];
+            const target = pointOnRectPerimeter(rect, pt.u);
+            const drift = ph * 22;
+            const x = target.x + Math.cos(pt.u * Math.PI * 2) * drift;
+            const y = target.y + Math.sin(pt.u * Math.PI * 2) * drift - ph * 12;
+            drawGlowingDot(ctx, x, y, pt.r * 0.85, pt.color, fade * 0.72, dark);
+          }
+        }
+
+        if (p >= 1) {
+          this.finishImmediately(task.el);
+          this.tasks.splice(i, 1);
+        }
+      }
+    }
+
+    // 3. Free-floating colorful stardust sparks & bursts
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const sp = this.sparks[i];
+      sp.age += dt;
+      if (sp.age >= sp.life) {
+        this.sparks.splice(i, 1);
+        continue;
+      }
+      const lp = sp.age / sp.life;
+      sp.vx *= Math.exp(-3.4 * dt);
+      sp.vy = sp.vy * Math.exp(-2.8 * dt) - 18 * dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.rot += dt * 3.2;
+      const alpha = (1 - lp) * (1 - lp * 0.35);
+      if (sp.star) {
+        drawStar4(ctx, sp.x, sp.y, sp.r * 2.1 * (1 - lp * 0.35), sp.color, alpha, sp.rot);
+      } else {
+        drawGlowingDot(ctx, sp.x, sp.y, sp.r * (1 - lp * 0.4), sp.color, alpha, dark);
+      }
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+    this.raf = requestAnimationFrame(this.frame);
+  };
+}
+
 let heroSculpture = null;
+let starBuilder = null;
 const heroParticleCanvas = document.getElementById('hero-particles');
+const starBuilderCanvas = document.getElementById('star-builder');
 const particleStageFixed = document.getElementById('particle-stage-fixed');
 const heroSectionEl = document.getElementById('home');
 const introShutter = document.getElementById('intro-shutter');
 
-let pendingRevealEls = [];
 function sweepVisibleReveals() {
-  if (!pendingRevealEls.length) return;
-  const thresholdY = window.innerHeight * 0.97;
-  pendingRevealEls = pendingRevealEls.filter((el) => {
-    if (el.classList.contains('in-view')) return false;
-    const r = el.getBoundingClientRect();
-    if (r.top < thresholdY && r.bottom > -40) {
-      el.classList.add('in-view');
-      return false;
-    }
-    return true;
-  });
-}
-
-function setupCleanScrollReveals() {
-  const revealEls = [...document.querySelectorAll('[data-b]')];
-  if (!revealEls.length) return;
-  if (prefersReducedMotion) {
-    revealEls.forEach((el) => el.classList.add('in-view'));
-    return;
-  }
-
-  const heroEls = revealEls.filter((el) => el.closest('#home'));
-  const belowEls = revealEls.filter((el) => !el.closest('#home'));
-  pendingRevealEls = belowEls.slice();
-
-  heroEls.forEach((el, i) => {
-    setTimeout(() => el.classList.add('in-view'), 120 + i * 75);
-  });
-
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('in-view');
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  }, { rootMargin: '0px 0px -4% 0px', threshold: 0.02 });
-
-  belowEls.forEach((el) => revealObserver.observe(el));
-
-  requestAnimationFrame(sweepVisibleReveals);
+  starBuilder?.sweepVisible();
 }
 
 function replayHeroMorph() {
   heroSculpture?.replayMorph();
+  starBuilder?.rebuildVisible();
 }
 
 function bootExperience() {
@@ -1556,6 +2044,9 @@ function bootExperience() {
 
   if (heroParticleCanvas && particleStageFixed && heroSectionEl) {
     heroSculpture = new HeroParticleSculpture(heroParticleCanvas, particleStageFixed, heroSectionEl);
+  }
+  if (starBuilderCanvas) {
+    starBuilder = new StarlightBuilder(starBuilderCanvas);
   }
 
   const morphChip = document.getElementById('hero-morph-chip');
@@ -1578,7 +2069,7 @@ function bootExperience() {
       if (pct) pct.textContent = '100%';
       introShutter.classList.add('is-open');
       document.body.classList.add('loaded');
-      setupCleanScrollReveals();
+      starBuilder?.observeAll();
       heroSculpture?.startInitialMorph(640);
       setTimeout(animateCounters, 200);
       setTimeout(() => introShutter.classList.add('is-done'), 700);
@@ -1602,7 +2093,7 @@ function bootExperience() {
     requestAnimationFrame(tickShutter);
   } else {
     introShutter?.classList.add('is-done');
-    setupCleanScrollReveals();
+    starBuilder?.observeAll();
     requestAnimationFrame(() => {
       document.body.classList.add('loaded');
       setTimeout(animateCounters, 220);
@@ -1712,7 +2203,7 @@ function toggleXrayMode(originEvent) {
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
       { duration: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
     );
-  }).catch(() => {});
+  }).catch(() => { });
 }
 xrayBtn?.addEventListener('click', toggleXrayMode);
 
@@ -1779,6 +2270,12 @@ function toggleTheme(originEvent, fromLamp = false) {
     heroSculpture?.triggerFlash(0.75);
   };
 
+  if (starBuilder && !prefersReducedMotion) {
+    const sparkPalette = next === 'light'
+      ? ['#FFC107', '#F6D999', '#D97706', '#0284C7']
+      : ['#FFC107', '#18D8FF', '#F6F4EE'];
+    starBuilder.emitBurst(bulb.x, bulb.y + 4, 18, sparkPalette);
+  }
   soundEngine.playLampClick(next === 'light');
 
   if (!document.startViewTransition || prefersReducedMotion) {
@@ -1800,7 +2297,7 @@ function toggleTheme(originEvent, fromLamp = false) {
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
       { duration: 600, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
     );
-  }).catch(() => {});
+  }).catch(() => { });
 }
 
 // Spring-physics hanging pull cord + ceiling-pivoting lamp shade swing
@@ -2149,7 +2646,8 @@ filterButtons.forEach((button) => {
       card.classList.toggle('filtered-out', !show);
       card.classList.remove('filter-entering');
       if (show) {
-        card.classList.add('in-view');
+        starBuilder?.finishImmediately(card);
+        card.classList.add('star-built');
         card.style.animationDelay = `${Math.min(visible * 45, 220)}ms`;
         void card.offsetWidth;
         card.classList.add('filter-entering');

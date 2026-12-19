@@ -96,6 +96,7 @@
   <div class="particle-stage-fixed" id="particle-stage-fixed" aria-hidden="true">
     <canvas class="hero-particles" id="hero-particles"></canvas>
   </div>
+  <canvas class="star-builder" id="star-builder" aria-hidden="true"></canvas>
 
   <!-- Hanging Lamp Pull-Cord Theme Toggle (with pivoting shade & swinging light cone) -->
   <div class="lamp-widget" id="lamp-widget">
@@ -168,7 +169,7 @@
         <span class="theme-label">Theme</span>
       </button>
       <button class="command-open" type="button" aria-label="Open quick navigation"><span>⌘</span> Quick nav <kbd>K</kbd></button>
-      <button class="rebuild-btn" type="button" title="Replay the hero particle morph animation"><span>↻</span> Replay morph <kbd>R</kbd></button>
+      <button class="rebuild-btn" type="button" title="Replay the starlight particle morph and build animations"><span>↻</span> Replay stars <kbd>R</kbd></button>
       <button class="xray-btn" type="button" aria-pressed="false" title="Toggle live CAD wireframe blueprint mode"><span>⊞</span> Wireframe <kbd>X</kbd></button>
       <button class="sound-btn" type="button" aria-pressed="false" title="Toggle tactile micro-sound effects"><span>♪</span> Sound <kbd>M</kbd></button>
       <div class="coord-hud" aria-hidden="true"><span>X 0000</span><span>Y 0000</span></div>
@@ -179,7 +180,7 @@
   <header class="mobile-header">
     <a class="brand" href="#home">W<span>+</span></a>
     <div class="mobile-header-actions">
-      <button class="mobile-rebuild-btn" type="button" aria-label="Replay hero particle morph" title="Replay hero particle morph">↻</button>
+      <button class="mobile-rebuild-btn" type="button" aria-label="Replay starlight particle animation" title="Replay starlight particle animation">↻</button>
       <button class="mobile-cmd-btn" type="button" aria-label="Open quick navigation">⌘K</button>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu">
         <span>Menu</span><i></i><i></i>
@@ -765,7 +766,7 @@
         <button type="button" data-command="project" data-project-id="savervet" data-keywords="savervet veterinary vet distribution ecommerce shop b2b"><span>P2</span>SaverVet Distribution: Veterinary Shop<kbd>↵</kbd></button>
         <a href="https://www.linkedin.com/in/welmar-batoto-6a5824413/" target="_blank" rel="noopener noreferrer" data-keywords="linkedin social profile connect"><span>IN</span>LinkedIn profile<kbd>↵</kbd></a>
         <a href="assets/Welmar-Batoto-Resume.pdf" target="_blank" rel="noopener noreferrer" data-keywords="resume cv download education skills"><span>CV</span>View resume<kbd>↵</kbd></a>
-        <button type="button" data-command="rebuild" data-keywords="morph particles crest prism hero animation replay"><span>↻</span>Replay hero particle morph<kbd>R</kbd></button>
+        <button type="button" data-command="rebuild" data-keywords="morph particles stars builder crest hero animation replay"><span>↻</span>Replay starlight particle build<kbd>R</kbd></button>
         <button type="button" data-command="xray" data-keywords="wireframe blueprint cad xray grid inspect"><span>⊞</span>Toggle wireframe blueprint<kbd>X</kbd></button>
         <button type="button" data-command="sound" data-keywords="sound audio synth clicks mute unmute"><span>♪</span>Toggle tactile micro-sounds<kbd>M</kbd></button>
         <button type="button" data-command="gravity" data-keywords="gravity drop physics pills easter egg"><span>↓</span>Drop tech pills (physics)<kbd>G</kbd></button>
