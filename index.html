@@ -67,8 +67,8 @@
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.documentElement.classList.add('js');
         setTimeout(() => {
-          if (!window.__swarmBooted) document.documentElement.classList.remove('js');
-        }, 5000);
+          if (!window.__portfolioBooted) document.documentElement.classList.remove('js');
+        }, 4000);
       }
     })();
   </script>
@@ -87,13 +87,15 @@
     <div class="shutter-center">
       <div class="shutter-brand">W<span>+</span></div>
       <div class="shutter-bar"><i class="shutter-fill"></i></div>
-      <div class="shutter-meta"><span class="shutter-tag">INITIALIZING CANVAS</span><span class="shutter-pct">00%</span></div>
+      <div class="shutter-meta"><span class="shutter-tag">IGNITING PARTICLES</span><span class="shutter-pct">00%</span></div>
     </div>
   </div>
-  <canvas id="swarm" aria-hidden="true"></canvas>
   <div class="scroll-progress" aria-hidden="true"></div>
   <div class="ambient-spotlight" aria-hidden="true"></div>
   <div class="editorial-grain" aria-hidden="true"></div>
+  <div class="particle-stage-fixed" id="particle-stage-fixed" aria-hidden="true">
+    <canvas class="hero-particles" id="hero-particles"></canvas>
+  </div>
 
   <!-- Hanging Lamp Pull-Cord Theme Toggle (with pivoting shade & swinging light cone) -->
   <div class="lamp-widget" id="lamp-widget">
@@ -166,7 +168,7 @@
         <span class="theme-label">Theme</span>
       </button>
       <button class="command-open" type="button" aria-label="Open quick navigation"><span>⌘</span> Quick nav <kbd>K</kbd></button>
-      <button class="rebuild-btn" type="button" title="Tear the page down and let the cursor swarm rebuild it"><span>↻</span> Rebuild <kbd>R</kbd></button>
+      <button class="rebuild-btn" type="button" title="Replay the hero particle morph animation"><span>↻</span> Replay morph <kbd>R</kbd></button>
       <button class="xray-btn" type="button" aria-pressed="false" title="Toggle live CAD wireframe blueprint mode"><span>⊞</span> Wireframe <kbd>X</kbd></button>
       <button class="sound-btn" type="button" aria-pressed="false" title="Toggle tactile micro-sound effects"><span>♪</span> Sound <kbd>M</kbd></button>
       <div class="coord-hud" aria-hidden="true"><span>X 0000</span><span>Y 0000</span></div>
@@ -177,7 +179,7 @@
   <header class="mobile-header">
     <a class="brand" href="#home">W<span>+</span></a>
     <div class="mobile-header-actions">
-      <button class="mobile-rebuild-btn" type="button" aria-label="Replay cursor swarm animation" title="Replay cursor swarm build">↻</button>
+      <button class="mobile-rebuild-btn" type="button" aria-label="Replay hero particle morph" title="Replay hero particle morph">↻</button>
       <button class="mobile-cmd-btn" type="button" aria-label="Open quick navigation">⌘K</button>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu">
         <span>Menu</span><i></i><i></i>
@@ -201,20 +203,30 @@
     <section class="hero" id="home">
       <div class="sunlight-caustics" aria-hidden="true"></div>
       <div class="hero-blob" id="hero-blob" aria-hidden="true"></div>
-      <canvas class="hero-matrix" id="hero-matrix" aria-hidden="true"></canvas>
-      <p class="eyebrow" data-b="t">
-        <span class="eyebrow-tag">Hello, I’m Welmar</span>
-        <span class="eyebrow-line"></span>
-        <span>Portfolio / 2026</span>
-      </p>
-      <h1 class="hero-title" data-b="h">designer,<br><span class="accent-word">developer.</span></h1>
-      <div class="hero-bottom">
-        <p data-b="t">I design and ship full-stack web, mobile, and business software from first sketch to production.</p>
-        <div class="hero-actions" data-b="box">
-          <a class="arrow-link magnetic" href="#work">See selected work <span aria-hidden="true">↘</span></a>
-          <a class="arrow-link magnetic" href="assets/Welmar-Batoto-Resume.pdf" target="_blank" rel="noopener noreferrer">View resume <span aria-hidden="true">↗</span></a>
+      <div class="hero-particle-stage" id="hero-particle-stage" aria-hidden="true">
+        <div class="hero-sculpture-glow"></div>
+        <div class="hero-sculpture-vignette"></div>
+      </div>
+      <div class="hero-sculpture-hit" id="hero-sculpture-hit" aria-hidden="true" title="Click to morph particle sculpture"></div>
+      <div class="hero-copy-col">
+        <p class="eyebrow" data-b="t">
+          <span class="eyebrow-tag">Hello, I’m Welmar</span>
+          <span class="eyebrow-line"></span>
+          <span>Portfolio / 2026</span>
+        </p>
+        <h1 class="hero-title" data-b="h">designer,<br><span class="accent-word">developer.</span></h1>
+        <div class="hero-bottom">
+          <p data-b="t">I design and ship full-stack web, mobile, and business software from first sketch to production.</p>
+          <div class="hero-actions" data-b="box">
+            <a class="arrow-link magnetic" href="#work">See selected work <span aria-hidden="true">↘</span></a>
+            <a class="arrow-link magnetic" href="assets/Welmar-Batoto-Resume.pdf" target="_blank" rel="noopener noreferrer">View resume <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
       </div>
+      <button class="hero-morph-chip" id="hero-morph-chip" type="button" aria-label="Toggle hero particle sculpture morph" title="Click to morph particle sculpture (or press R)">
+        <span class="morph-dot" aria-hidden="true"></span>
+        <span class="morph-chip-label">Morph · W+ ↔ Salakot</span>
+      </button>
       <div class="hero-stats" aria-label="Portfolio summary">
         <div data-b="box"><strong data-count="7" data-pad="2">07</strong><span>Selected systems</span></div>
         <div data-b="box"><strong data-count="4" data-pad="2">04</strong><span>Core stacks</span></div>
@@ -753,7 +765,7 @@
         <button type="button" data-command="project" data-project-id="savervet" data-keywords="savervet veterinary vet distribution ecommerce shop b2b"><span>P2</span>SaverVet Distribution: Veterinary Shop<kbd>↵</kbd></button>
         <a href="https://www.linkedin.com/in/welmar-batoto-6a5824413/" target="_blank" rel="noopener noreferrer" data-keywords="linkedin social profile connect"><span>IN</span>LinkedIn profile<kbd>↵</kbd></a>
         <a href="assets/Welmar-Batoto-Resume.pdf" target="_blank" rel="noopener noreferrer" data-keywords="resume cv download education skills"><span>CV</span>View resume<kbd>↵</kbd></a>
-        <button type="button" data-command="rebuild" data-keywords="rebuild swarm cursors animation replay"><span>↻</span>Rebuild with cursor swarm<kbd>R</kbd></button>
+        <button type="button" data-command="rebuild" data-keywords="morph particles salakot hero animation replay"><span>↻</span>Replay hero particle morph<kbd>R</kbd></button>
         <button type="button" data-command="xray" data-keywords="wireframe blueprint cad xray grid inspect"><span>⊞</span>Toggle wireframe blueprint<kbd>X</kbd></button>
         <button type="button" data-command="sound" data-keywords="sound audio synth clicks mute unmute"><span>♪</span>Toggle tactile micro-sounds<kbd>M</kbd></button>
         <button type="button" data-command="gravity" data-keywords="gravity drop physics pills easter egg"><span>↓</span>Drop tech pills (physics)<kbd>G</kbd></button>
@@ -764,8 +776,8 @@
     </div>
   </div>
 
-  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script>
   <script defer src="script.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" onload="window.__initLenis && window.__initLenis()"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script>
 </body>
 </html>
