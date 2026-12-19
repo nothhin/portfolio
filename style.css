@@ -525,17 +525,16 @@ html.js #home [data-b].star-built {
   transform: none;
 }
 
-/* Sections from 01 / Selected Work -> Contact: Scroll-Scrubbed Reverse-Scatter Assembly */
+/* Sections from 01 / Selected Work -> Contact: Scroll-Scrubbed Reverse-Scatter Assembly (1:1 compositor-only, zero transition lag!) */
 html.js main .section [data-b]:not(.star-built) {
   opacity: var(--rev-op, 0);
-  transform: translate3d(0, var(--rev-y, 26px), 0) scale(var(--rev-scale, 1.035));
-  filter: blur(var(--rev-blur, 5px));
-  will-change: opacity, transform, filter;
+  transform: translate3d(0, var(--rev-y, 26px), 0) scale(var(--rev-scale, 1.032));
+  transition: none !important;
+  will-change: opacity, transform;
 }
 html.js main .section [data-b].star-built {
   opacity: 1;
   transform: none;
-  filter: none;
   will-change: auto;
 }
 
@@ -579,8 +578,7 @@ html.js [data-b]:focus-visible {
   width: var(--sidebar);
   padding: 28px 26px;
   border-right: 1px solid var(--g200);
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--bg);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -924,19 +922,19 @@ footer {
   opacity: 0;
 }
 
-/* Magnetic Liquid Morphing Blob behind Hero Title */
+/* Soft Ambient Glow behind Hero Title (pure radial gradient, zero GPU blur filter) */
 .hero-blob {
   position: absolute;
-  left: 4%;
-  top: 110px;
-  width: 320px;
-  height: 260px;
+  left: 2%;
+  top: 90px;
+  width: 380px;
+  height: 320px;
+  border-radius: 50%;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 38% 40%, color-mix(in srgb, var(--swarm-accent) 16%, transparent), color-mix(in srgb, var(--ink) 5%, transparent) 55%, transparent 74%);
-  filter: blur(28px);
-  animation: blob-morph 14s ease-in-out infinite alternate;
-  will-change: transform, border-radius;
+  background: radial-gradient(circle at 42% 45%, color-mix(in srgb, var(--swarm-accent) 13%, transparent), color-mix(in srgb, var(--ink) 4%, transparent) 48%, transparent 72%);
+  transform: translate3d(var(--bx, 0px), var(--by, 0px), 0);
+  will-change: transform;
 }
 
 /* Full-Viewport Fixed WebGL Particle Stage (follows scroll through every section) */
@@ -967,15 +965,14 @@ body.sheet-open .particle-stage-fixed {
   position: absolute;
   left: 74%;
   top: 44%;
-  width: clamp(320px, 46vw, 560px);
+  width: clamp(340px, 48vw, 600px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 45%, rgba(255, 193, 7, 0.12), rgba(98, 230, 255, 0.06) 40%, transparent 72%);
-  filter: blur(22px);
+    radial-gradient(circle at 50% 45%, rgba(255, 193, 7, 0.12), rgba(98, 230, 255, 0.05) 38%, transparent 70%);
   pointer-events: none;
-  transition: opacity 0.55s var(--ease), background 0.55s var(--ease);
+  transition: opacity 0.55s var(--ease);
 }
 [data-theme="dark"] .hero-sculpture-glow {
   background:
@@ -1300,14 +1297,11 @@ body.loaded .eyebrow-line { transform: scaleX(1); }
   font-variant-numeric: tabular-nums;
 }
 
-/* Project Grid & Cards (with whisper-subtle scroll-velocity elastic shear) */
+/* Project Grid & Cards */
 .project-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 38px 20px;
-  transform: skewY(var(--scroll-skew, 0deg));
-  transform-origin: center center;
-  will-change: transform;
 }
 
 .project-card {

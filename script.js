@@ -281,25 +281,44 @@ let pointerSmoothY = pointerTargetY;
 let currentSkew = 0;
 const projectGridEl = document.querySelector('.project-grid');
 
-function initLenis() {
-  if (lenis || typeof Lenis === 'undefined' || prefersReducedMotion) return;
-  lenis = new Lenis({
-    duration: 1.25,
-    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    smoothWheel: true,
-    wheelMultiplier: 0.92,
-    touchMultiplier: 1.45
-  });
-  lenis.on('scroll', ({ velocity }) => {
-    scrollVelocity = velocity || 0;
+let scrollSyncQueued = false;
+function scheduleScrollSync() {
+  if (scrollSyncQueued) return;
+  scrollSyncQueued = true;
+  requestAnimationFrame(() => {
+    scrollSyncQueued = false;
     handleScrollUpdate();
     updateCardParallax();
     updateScrollIllumination();
     heroSculpture?.updateScatterFromScroll();
   });
 }
+
+function initLenis() {
+  if (lenis || typeof Lenis === 'undefined' || prefersReducedMotion) return;
+  lenis = new Lenis({
+    duration: 0.78,
+    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    smoothWheel: true,
+    wheelMultiplier: 1.05,
+    touchMultiplier: 1.45
+  });
+  lenis.on('scroll', ({ velocity }) => {
+    scrollVelocity = velocity || 0;
+    scheduleScrollSync();
+  });
+}
 window.__initLenis = initLenis;
 initLenis();
+
+const ambientSpotlightEl = document.querySelector('.ambient-spotlight');
+let cachedMarqueeWidth = marqueeGroups.length ? (marqueeGroups[0].offsetWidth || 1000) : 1000;
+let lastSpotX = -999;
+let lastSpotY = -999;
+let lastSkewWritten = 0;
+window.addEventListener('resize', () => {
+  if (marqueeGroups.length) cachedMarqueeWidth = marqueeGroups[0].offsetWidth || 1000;
+});
 
 if (!prefersReducedMotion) {
   let lastMotionTime = performance.now();
@@ -309,38 +328,34 @@ if (!prefersReducedMotion) {
 
     if (lenis) lenis.raf(now);
 
-    // Smooth lerped ambient spotlight
-    const lerpFactor = 1 - Math.exp(-8 * dt);
-    pointerSmoothX += (pointerTargetX - pointerSmoothX) * lerpFactor;
-    pointerSmoothY += (pointerTargetY - pointerSmoothY) * lerpFactor;
-    root.style.setProperty('--px', `${pointerSmoothX.toFixed(1)}px`);
-    root.style.setProperty('--py', `${pointerSmoothY.toFixed(1)}px`);
-
-    // Whisper-subtle elastic scroll shear on project grid
-    if (projectGridEl) {
-      const targetSkew = Math.max(-0.9, Math.min(0.9, scrollVelocity * 0.045));
-      currentSkew += (targetSkew - currentSkew) * (1 - Math.exp(-10 * dt));
-      if (Math.abs(currentSkew) < 0.004) currentSkew = 0;
-      projectGridEl.style.setProperty('--scroll-skew', `${currentSkew.toFixed(3)}deg`);
+    // Smooth lerped ambient spotlight (scoped to .ambient-spotlight, ONLY writes when moving!)
+    if (ambientSpotlightEl) {
+      const lerpFactor = 1 - Math.exp(-8 * dt);
+      pointerSmoothX += (pointerTargetX - pointerSmoothX) * lerpFactor;
+      pointerSmoothY += (pointerTargetY - pointerSmoothY) * lerpFactor;
+      if (Math.abs(pointerSmoothX - lastSpotX) > 0.4 || Math.abs(pointerSmoothY - lastSpotY) > 0.4) {
+        lastSpotX = pointerSmoothX;
+        lastSpotY = pointerSmoothY;
+        ambientSpotlightEl.style.setProperty('--px', `${pointerSmoothX.toFixed(1)}px`);
+        ambientSpotlightEl.style.setProperty('--py', `${pointerSmoothY.toFixed(1)}px`);
+      }
     }
 
-    // Velocity-reactive silky marquee
-    if (marqueeGroups.length) {
+    // Velocity-reactive silky marquee (cached width, skipped when scrolled well past hero!)
+    if (marqueeGroups.length && window.scrollY < 1100) {
       const targetScale = marqueeHover ? 0.12 : 1;
       marqueeSpeedScale += (targetScale - marqueeSpeedScale) * (1 - Math.exp(-6 * dt));
-      const baseSpeed = 38; // px/sec
+      const baseSpeed = 38;
       const boost = Math.max(-180, Math.min(260, scrollVelocity * 10));
       marqueeOffset += (baseSpeed * marqueeSpeedScale + boost * 0.45) * dt;
-      const groupWidth = marqueeGroups[0].offsetWidth || 1000;
-      marqueeOffset = ((marqueeOffset % groupWidth) + groupWidth) % groupWidth;
-      marqueeGroups.forEach((group) => {
-        group.style.transform = `translate3d(${-marqueeOffset.toFixed(2)}px, 0, 0)`;
-      });
+      marqueeOffset = ((marqueeOffset % cachedMarqueeWidth) + cachedMarqueeWidth) % cachedMarqueeWidth;
+      const tx = `translate3d(${-marqueeOffset.toFixed(2)}px, 0, 0)`;
+      for (let i = 0; i < marqueeGroups.length; i++) {
+        marqueeGroups[i].style.transform = tx;
+      }
     }
 
-    // Decay velocity when Lenis isn't emitting
     scrollVelocity *= Math.exp(-9 * dt);
-
     requestAnimationFrame(motionLoop);
   }
   requestAnimationFrame(motionLoop);
@@ -833,8 +848,8 @@ const SCULPTURE_VERT_SHADER = `
     vec4 mv = uModelView * vec4(p, 1.0);
     gl_Position = uProj * mv;
 
-    float size = uSize * (0.55 + aRand.y * 0.9) * (1.0 + s * 0.55) * (1.0 + arc * 0.7) * (1.0 + hoverBoost * 0.35);
-    gl_PointSize = clamp(size * uPixelRatio * (10.0 / max(0.5, -mv.z)), 1.0, 34.0);
+    float size = uSize * (0.55 + aRand.y * 0.85) * (1.0 + s * 0.45) * (1.0 + arc * 0.55) * (1.0 + hoverBoost * 0.3);
+    gl_PointSize = clamp(size * uPixelRatio * (10.0 / max(2.8, -mv.z)), 1.0, 10.5 * uPixelRatio);
 
     // Hot golden ember burn line, golden flight glow, landing flash, twinkling stardust
     float burn = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.05, 0.3, t));
@@ -859,12 +874,11 @@ const SCULPTURE_FRAG_SHADER = `
 
   void main() {
     vec2 c = gl_PointCoord - 0.5;
-    float d = length(c);
-    if (d > 0.5) discard;
-    float core = pow(1.0 - d * 2.0, uIsDark > 0.5 ? 1.85 : 1.15);
-    float halo = exp(-d * d * 13.0) * 0.24 * uIsDark;
-    float alpha = clamp((core * (uIsDark > 0.5 ? 0.84 : 1.15) + halo) * vAlpha, 0.0, 1.0);
-    gl_FragColor = vec4(vColor, alpha);
+    float d2 = dot(c, c);
+    if (d2 > 0.25) discard;
+    float f = 1.0 - sqrt(d2) * 2.0;
+    float core = uIsDark > 0.5 ? (f * f * 0.92) : (f * 1.12);
+    gl_FragColor = vec4(vColor, clamp(core * vAlpha, 0.0, 1.0));
   }
 `;
 
@@ -935,8 +949,15 @@ class HeroParticleSculpture {
     this.mvMat = new Float32Array(16);
 
     const vw = window.innerWidth;
-    this.count = vw < 700 ? 4800 : vw < 1080 ? 9000 : 14500;
-    this.pointSize = vw < 700 ? 4.0 : vw < 1080 ? 3.5 : 3.2;
+    this.count = vw < 700 ? 3600 : vw < 1080 ? 6500 : 9500;
+    this.pointSize = vw < 700 ? 4.4 : vw < 1080 ? 3.8 : 3.6;
+    this.stageLeft = 0;
+    this.stageTop = 0;
+    this.heroLeft = 0;
+    this.heroDocTop = 0;
+    this.heroW = 896;
+    this.heroH = 740;
+    this.isSleeping = false;
 
     this.generateParticleData();
     this.initRenderer();
@@ -1171,9 +1192,16 @@ class HeroParticleSculpture {
 
   resize() {
     const rect = this.stageEl.getBoundingClientRect();
+    const hRect = this.heroEl.getBoundingClientRect();
     this.w = Math.max(1, Math.round(rect.width));
     this.h = Math.max(1, Math.round(rect.height));
-    const maxDpr = this.w < 700 ? 1.35 : 1.75;
+    this.stageLeft = rect.left;
+    this.stageTop = rect.top;
+    this.heroLeft = hRect.left;
+    this.heroDocTop = hRect.top + window.scrollY;
+    this.heroW = Math.max(1, hRect.width);
+    this.heroH = Math.max(360, hRect.height);
+    const maxDpr = this.w < 700 ? 1.15 : 1.25;
     this.dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
@@ -1183,17 +1211,24 @@ class HeroParticleSculpture {
     if (prefersReducedMotion) this.renderFrame(0);
   }
 
+  wake() {
+    if (prefersReducedMotion || document.hidden) return;
+    this.isSleeping = false;
+    if (!this.raf) {
+      this.lastTime = performance.now();
+      this.raf = requestAnimationFrame(this.tick);
+    }
+  }
+
   updateScatterFromScroll() {
     if (prefersReducedMotion) {
       this.scatterTarget = 0;
       return;
     }
     const y = window.scrollY;
-    const heroH = Math.max(360, this.heroEl.offsetHeight);
-    // Hero breaks down outward into scattered pieces as you scroll down (0 -> 1);
-    // starting at 01 / Selected Work, ReverseScatterAssembler runs the exact inverse!
-    this.scatterTarget = Math.max(0, Math.min(1, y / (heroH * 0.88)));
+    this.scatterTarget = Math.max(0, Math.min(1, y / (this.heroH * 0.88)));
     this.scrollDrift = y * 0.0045;
+    if (y < this.heroH * 1.15) this.wake();
   }
 
   morphToFormation(nextKey, duration = 2000, delayMs = 0) {
@@ -1281,21 +1316,19 @@ class HeroParticleSculpture {
   }
 
   computeTargetLayout(worldW, worldH, isDesktop) {
-    const stageRect = this.stageEl.getBoundingClientRect();
-    const heroRect = this.heroEl.getBoundingClientRect();
-    const heroCenterX = heroRect.left + heroRect.width * (isDesktop ? 0.74 : 0.5);
+    const heroTop = this.heroDocTop - window.scrollY;
+    const heroCenterX = this.heroLeft + this.heroW * (isDesktop ? 0.74 : 0.5);
     const heroCenterY = isDesktop
-      ? heroRect.top + heroRect.height * 0.43
-      : heroRect.top + 162;
+      ? heroTop + this.heroH * 0.43
+      : heroTop + 162;
 
-    const ndcX = ((heroCenterX - stageRect.left) / Math.max(1, stageRect.width)) * 2 - 1;
-    const ndcY = -(((heroCenterY - stageRect.top) / Math.max(1, stageRect.height)) * 2 - 1);
+    const ndcX = ((heroCenterX - this.stageLeft) / Math.max(1, this.w)) * 2 - 1;
+    const ndcY = -(((heroCenterY - this.stageTop) / Math.max(1, this.h)) * 2 - 1);
 
     const scale = isDesktop
       ? Math.min(1.12, (0.58 * worldH) / 3.45, (0.38 * worldW) / 4.2)
       : Math.min((0.76 * worldW) / 4.2, (0.29 * worldH) / 3.45);
 
-    // Fade out cleanly once Hero has fully broken apart into pieces on scroll
     const fadeOut = 1 - smoothstep(0.58, 0.96, this.scatter);
     return {
       posX: ndcX * (worldW / 2),
@@ -1344,8 +1377,8 @@ class HeroParticleSculpture {
     const damp = 1 - Math.exp(-3.2 * Math.max(dt, 0.016));
     const fastDamp = 1 - Math.exp(-6.5 * Math.max(dt, 0.016));
 
-    // Smoothly damp scatter + rotation + hover
-    this.scatter += (this.scatterTarget - this.scatter) * fastDamp;
+    // Direct 1:1 scroll-linked scatter (Lenis already smooths scrollY; no double-damping lag!)
+    this.scatter = this.scatterTarget;
     const extraSpin = this.activeSectionId === 'experience' || this.activeSectionId === 'work'
       ? 0.24 * Math.sin(0.45 * this.time)
       : 0.14 * Math.sin(0.35 * this.time);
@@ -1446,6 +1479,18 @@ class HeroParticleSculpture {
       this.raf = 0;
       return;
     }
+    // Immediately sleep WebGL once scrolled past Hero so 100% GPU is free for Work -> Contact scroll!
+    if (window.scrollY > this.heroH * 0.96) {
+      this.scatter = 1;
+      this.curOpacity = 0;
+      if (this.isWebGL && this.gl) {
+        this.gl.clearColor(0, 0, 0, 0);
+        this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+      }
+      this.isSleeping = true;
+      this.raf = 0;
+      return;
+    }
     const dt = Math.min((now - this.lastTime) / 1000, 0.05);
     this.lastTime = now;
     this.stepAnimations(now);
@@ -1472,7 +1517,7 @@ function smoothstep(edge0, edge1, x) {
 }
 
 function createGlowSprites(colors, isDark) {
-  const size = 28;
+  const size = 16;
   const half = size / 2;
   return colors.map((hex) => {
     const c = document.createElement('canvas');
@@ -1503,7 +1548,7 @@ function buildElementParticleCloud(el, seed) {
   const kind = el.getAttribute('data-b') || 'box';
   const isCard = el.classList.contains('project-card') || el.classList.contains('now-card') || el.classList.contains('principles') || el.classList.contains('booking-block');
   const isMobile = window.innerWidth < 700;
-  let count = isCard ? (isMobile ? 115 : 210) : kind === 'h' ? (isMobile ? 75 : 130) : kind === 'img' ? (isMobile ? 95 : 170) : (isMobile ? 65 : 105);
+  const count = isCard ? (isMobile ? 64 : 118) : kind === 'h' ? (isMobile ? 48 : 82) : kind === 'img' ? (isMobile ? 56 : 96) : (isMobile ? 42 : 66);
 
   const pts = [];
   for (let i = 0; i < count; i++) {
@@ -1595,9 +1640,24 @@ class ReverseScatterAssembler {
   resize() {
     this.w = window.innerWidth;
     this.h = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(this.w * this.dpr);
-    this.canvas.height = Math.round(this.h * this.dpr);
+    // Soft radial bokeh glow sprites look identical at 1x DPR while cutting canvas fill cost by 75%!
+    this.dpr = 1;
+    this.canvas.width = this.w;
+    this.canvas.height = this.h;
+    this.cacheLayout();
+  }
+
+  cacheLayout() {
+    const sy = window.scrollY;
+    this.maxScroll = Math.max(0, document.documentElement.scrollHeight - this.h);
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i];
+      const r = it.el.getBoundingClientRect();
+      it.docTop = r.top + sy;
+      it.docLeft = r.left;
+      it.width = r.width;
+      it.height = r.height;
+    }
   }
 
   seedAmbientStars() {
@@ -1683,52 +1743,71 @@ class ReverseScatterAssembler {
     });
 
     // Every element from 01 / Selected Work -> Contact gets a deterministic reverse-scatter particle cloud!
+    const sy = window.scrollY;
+    this.maxScroll = Math.max(0, document.documentElement.scrollHeight - this.h);
     this.items = sectionEls.map((el, idx) => {
       const r = el.getBoundingClientRect();
-      const initialP = this.computeTargetProgress(r);
       const item = {
         el,
+        docTop: r.top + sy,
+        docLeft: r.left,
+        width: r.width,
+        height: r.height,
         particles: buildElementParticleCloud(el, 4109 + idx * 131),
-        progress: initialP,
-        wasBuilt: initialP >= 0.96,
+        progress: 0,
+        lastDomP: -1,
+        wasBuilt: false,
         forceScatterUntil: 0
       };
+      item.progress = this.computeTargetProgress(r.top, r.width, r.height, sy);
+      item.wasBuilt = item.progress >= 0.96;
       this.applyDomState(item);
       return item;
     });
 
+    // Recache after fonts/images settle or main height changes (e.g. FAQ accordion, filters)
+    window.addEventListener('load', () => this.cacheLayout(), { once: true });
+    document.fonts?.ready.then(() => this.cacheLayout());
+    if (typeof ResizeObserver !== 'undefined') {
+      const mainEl = document.getElementById('main');
+      if (mainEl) {
+        let roTimer = 0;
+        new ResizeObserver(() => {
+          clearTimeout(roTimer);
+          roTimer = setTimeout(() => {
+            this.cacheLayout();
+            refreshScrollMetrics();
+          }, 80);
+        }).observe(mainEl);
+      }
+    }
     this.ensureLoop();
   }
 
-  computeTargetProgress(rect) {
-    if (rect.width === 0 && rect.height === 0) return 1;
-    const vh = Math.max(1, window.innerHeight);
-    const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
-    const y = window.scrollY;
-    // Near bottom of the page: smoothly ensure every lowest element in Contact locks 100% solid
+  computeTargetProgress(rectTop, width, height, y) {
+    if (width === 0 && height === 0) return 1;
+    const vh = Math.max(1, this.h);
+    const maxScroll = this.maxScroll || 0;
     const bottomBoost = maxScroll > 0 && y > maxScroll - 260
       ? clamp01((y - (maxScroll - 260)) / 220)
       : 0;
 
-    // Reverse-scatter scroll zone:
-    // Entering at bottom edge (vh * 1.04) -> 0.0 (shattered wide into glowing pieces)
-    // Reaching upper-middle reading line (vh * 0.56) -> 1.0 (fully assembled solid!)
     const startY = vh * 1.04;
     const endY = vh * 0.56;
-    const raw = (startY - rect.top) / Math.max(1, startY - endY);
+    const raw = (startY - rectTop) / Math.max(1, startY - endY);
     return clamp01(Math.max(raw, bottomBoost));
   }
 
   applyDomState(item) {
     const p = item.progress;
     if (p >= 0.96) {
-      if (!item.wasBuilt) {
+      if (!item.wasBuilt || item.lastDomP < 0.96) {
         item.wasBuilt = true;
+        item.lastDomP = 1;
         item.el.classList.add('star-built');
         item.el.style.removeProperty('--rev-op');
         item.el.style.removeProperty('--rev-scale');
         item.el.style.removeProperty('--rev-y');
-        item.el.style.removeProperty('--rev-blur');
       }
       return;
     }
@@ -1738,13 +1817,13 @@ class ReverseScatterAssembler {
       item.el.classList.remove('star-built');
     }
 
-    if (!item.wasBuilt) {
+    if (!item.wasBuilt && Math.abs(p - item.lastDomP) > 0.004) {
+      item.lastDomP = p;
       const domOp = smoothstep(0.42, 0.92, p);
       const inv = 1 - domOp;
       item.el.style.setProperty('--rev-op', domOp.toFixed(3));
-      item.el.style.setProperty('--rev-scale', (1 + inv * 0.036).toFixed(4));
+      item.el.style.setProperty('--rev-scale', (1 + inv * 0.032).toFixed(4));
       item.el.style.setProperty('--rev-y', `${(inv * 24).toFixed(1)}px`);
-      item.el.style.setProperty('--rev-blur', `${(inv * 4.5).toFixed(2)}px`);
     }
   }
 
@@ -1752,13 +1831,13 @@ class ReverseScatterAssembler {
     const found = this.items.find((it) => it.el === el);
     if (found) {
       found.progress = 1;
+      found.lastDomP = 1;
       found.wasBuilt = true;
     }
     el.classList.add('star-built');
     el.style.removeProperty('--rev-op');
     el.style.removeProperty('--rev-scale');
     el.style.removeProperty('--rev-y');
-    el.style.removeProperty('--rev-blur');
   }
 
   sweepVisible() {
@@ -1819,39 +1898,62 @@ class ReverseScatterAssembler {
       ctx.drawImage(sp, a.x - a.r, a.y - a.r, a.r * 2, a.r * 2);
     }
 
-    // 2. Scroll-Scrubbed Reverse-Scatter Particle Assembly for every section element (01 Work -> Contact)
-    const damp = 1 - Math.exp(-9.5 * Math.max(dt, 0.016));
+    // 2. Scroll-Scrubbed Reverse-Scatter Particle Assembly (ZERO getBoundingClientRect per frame!)
+    const damp = 1 - Math.exp(-16.0 * Math.max(dt, 0.016));
     const vh = this.h;
+    const sy = window.scrollY;
+    let anyMoving = false;
 
     for (let i = 0; i < this.items.length; i++) {
       const item = this.items[i];
-      const rect = item.el.getBoundingClientRect();
-      if (rect.width === 0 && rect.height === 0) continue;
+      if (item.width === 0 && item.height === 0) continue;
+      const rectTop = item.docTop - sy;
+      const rectBottom = rectTop + item.height;
 
-      const targetP = now < item.forceScatterUntil ? 0.04 : this.computeTargetProgress(rect);
-      item.progress += (targetP - item.progress) * damp;
-      if (Math.abs(targetP - item.progress) < 0.002) item.progress = targetP;
+      // Fast cull elements far outside viewport + scatter margin
+      if (rectTop > vh + 420 && item.progress <= 0.002) continue;
+      if (rectBottom < -300 && item.wasBuilt) continue;
+
+      const targetP = now < item.forceScatterUntil
+        ? 0.04
+        : this.computeTargetProgress(rectTop, item.width, item.height, sy);
+      // Track scroll 1:1 with zero rubbery lag (Lenis already smooths scrollY!); only ease during explicit replay!
+      if (item.forceScatterUntil > 0 && now < item.forceScatterUntil + 750) {
+        item.progress += (targetP - item.progress) * damp;
+        if (Math.abs(targetP - item.progress) < 0.004) {
+          item.progress = targetP;
+          item.forceScatterUntil = 0;
+        }
+        anyMoving = true;
+      } else if (Math.abs(targetP - item.progress) > 0.001) {
+        item.progress = targetP;
+        anyMoving = true;
+      }
 
       this.applyDomState(item);
 
       // Draw glowing converging particles whenever element is in the active scatter->assemble transition!
-      if (item.progress > 0.015 && item.progress < 0.985 && rect.top < vh + 320 && rect.bottom > -260) {
+      if (item.progress > 0.015 && item.progress < 0.985 && rectTop < vh + 320 && rectBottom > -260) {
+        anyMoving = true;
         const pts = item.particles;
         const pGlobal = item.progress;
-        // Fade in as pieces enter from bottom, peak bright during convergence, dissolve cleanly as card locks solid
         const envIn = smoothstep(0.015, 0.24, pGlobal);
         const envOut = 1 - smoothstep(0.76, 0.985, pGlobal);
         const baseAlpha = envIn * envOut * (dark ? 0.96 : 0.88);
         if (baseAlpha <= 0.01) continue;
 
+        const rLeft = item.docLeft;
+        const rWidth = item.width;
+        const rHeight = item.height;
+        ctx.globalAlpha = baseAlpha;
+
         for (let k = 0; k < pts.length; k++) {
           const pt = pts[k];
-          // Per-particle stagger so outer pieces snap in organically just like the Hero W+ crest!
           const lp = clamp01((pGlobal - pt.stagger * 0.65) / (1 - pt.stagger * 0.65));
-          const s = Math.pow(1 - lp, 1.55); // 1 = shattered pieces, 0 = locked into element
+          const s = Math.pow(1 - lp, 1.55);
 
-          const hx = rect.left + pt.nx * rect.width;
-          const hy = rect.top + pt.ny * rect.height;
+          const hx = rLeft + pt.nx * rWidth;
+          const hy = rectTop + pt.ny * rHeight;
           const dist = s * pt.spread;
           const ang = s * pt.curl;
           const cosA = Math.cos(ang);
@@ -1859,16 +1961,12 @@ class ReverseScatterAssembler {
           const dx = pt.dirX * cosA - pt.dirY * sinA;
           const dy = pt.dirX * sinA + pt.dirY * cosA;
 
-          const x = hx + dx * dist + Math.sin(tSec * 2.2 + pt.phase) * s * 6;
-          const y = hy + dy * dist + s * 28 + Math.cos(tSec * 1.9 + pt.phase) * s * 6;
+          const x = hx + dx * dist;
+          const y = hy + dy * dist + s * 28;
 
-          // Cull particles way offscreen
-          if (x < -30 || x > this.w + 30 || y < -30 || y > this.h + 30) continue;
+          if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue;
 
-          // Reverse 3D camera-depth size: larger glowing bokeh pieces while scattered -> crisp fine dust on lock
-          const r = pt.r * (0.85 + s * 1.45);
-          const twinkle = 0.72 + 0.28 * Math.sin(tSec * 4.2 + pt.phase);
-          ctx.globalAlpha = clamp01(baseAlpha * twinkle);
+          const r = pt.r * (0.9 + s * 1.35);
           const sp = sprites[pt.colorIdx % sprites.length];
           ctx.drawImage(sp, x - r, y - r, r * 2, r * 2);
         }
@@ -1896,6 +1994,17 @@ class ReverseScatterAssembler {
 
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+
+    // Auto-sleep when sitting still with no active particle assembly or sparks -> 0% idle CPU/GPU!
+    if (anyMoving || this.sparks.length > 0 || Math.abs(scrollVelocity) > 0.25) {
+      this.idleFrames = 0;
+    } else {
+      this.idleFrames = (this.idleFrames || 0) + 1;
+    }
+    if (this.idleFrames > 18) {
+      this.raf = 0;
+      return;
+    }
     this.raf = requestAnimationFrame(this.frame);
   };
 }
@@ -2017,13 +2126,16 @@ function updateScrollIllumination() {
     return;
   }
   const vh = window.innerHeight;
-  illumGroups.forEach(({ el, words }) => {
-    const rect = el.getBoundingClientRect();
+  illumGroups.forEach((group) => {
+    const rect = group.el.getBoundingClientRect();
+    if (rect.bottom < -40 || rect.top > vh + 40) return;
     const startY = vh * 0.9;
     const endY = vh * 0.34;
     const progress = Math.max(0, Math.min(1, (startY - rect.top) / (startY - endY)));
-    const total = words.length || 1;
-    words.forEach((word, i) => {
+    if (group.lastP !== undefined && Math.abs(progress - group.lastP) < 0.005) return;
+    group.lastP = progress;
+    const total = group.words.length || 1;
+    group.words.forEach((word, i) => {
       const wordStart = (i / total) * 0.72;
       const wordP = Math.max(0, Math.min(1, (progress - wordStart) / 0.28));
       const op = 0.22 + wordP * 0.78;
@@ -2206,61 +2318,87 @@ function renderLampCord() {
   }
 }
 
+let lampRaf = 0;
+function wakeLampPhysics() {
+  if (prefersReducedMotion || !lampPullHit || !lampWidget || lampRaf) return;
+  lastLampTime = performance.now();
+  lampRaf = requestAnimationFrame(lampPhysicsLoop);
+}
+
 function tugLampAndToggle() {
   if (prefersReducedMotion) {
     toggleTheme(null, true);
     return;
   }
-  // Quick physical pull impulse + pendulum shade swing
   const dir = Math.random() > 0.5 ? 1 : -1;
   lampState.vy = 420;
   lampState.vx = dir * 82;
   lampState.shadeVel += dir * 68;
+  wakeLampPhysics();
   setTimeout(() => toggleTheme(null, true), 90);
 }
 
-if (lampPullHit && lampWidget && !prefersReducedMotion) {
-  let lastLampTime = performance.now();
-  function lampPhysicsLoop(now) {
-    const dt = Math.min(0.04, Math.max(0.001, (now - lastLampTime) / 1000));
-    lastLampTime = now;
+let lastLampTime = performance.now();
+function lampPhysicsLoop(now) {
+  const dt = Math.min(0.04, Math.max(0.001, (now - lastLampTime) / 1000));
+  lastLampTime = now;
 
-    if (!lampState.dragging) {
-      // Damped harmonic spring back to rest with soft pendulum sway
-      const kY = 230;
-      const dampY = 11.5;
-      const kX = 125;
-      const dampX = 5.4;
+  if (!lampState.dragging) {
+    const kY = 230;
+    const dampY = 11.5;
+    const kX = 125;
+    const dampX = 5.4;
 
-      const ay = (lampState.restY - lampState.y) * kY - lampState.vy * dampY;
-      const ax = (lampState.restX - lampState.x) * kX - lampState.vx * dampX;
+    const ay = (lampState.restY - lampState.y) * kY - lampState.vy * dampY;
+    const ax = (lampState.restX - lampState.x) * kX - lampState.vx * dampX;
 
-      lampState.vy += ay * dt;
-      lampState.vx += ax * dt;
-      lampState.y += lampState.vy * dt;
-      lampState.x += lampState.vx * dt;
+    lampState.vy += ay * dt;
+    lampState.vx += ax * dt;
+    lampState.y += lampState.vy * dt;
+    lampState.x += lampState.vx * dt;
 
-      // Coupled ceiling-pendulum swing for the lamp shade + light cone
-      const shadeAcc = -lampState.shadeAngle * 42 - lampState.shadeVel * 2.8 + (lampState.x - lampState.restX) * 2.2;
-      lampState.shadeVel += shadeAcc * dt;
-      lampState.shadeAngle += lampState.shadeVel * dt;
+    const shadeAcc = -lampState.shadeAngle * 42 - lampState.shadeVel * 2.8 + (lampState.x - lampState.restX) * 2.2;
+    lampState.shadeVel += shadeAcc * dt;
+    lampState.shadeAngle += lampState.shadeVel * dt;
 
-      // Clamp cord so it never goes above the lamp socket
-      if (lampState.y < 76) {
-        lampState.y = 76;
-        lampState.vy = Math.abs(lampState.vy) * 0.35;
-      }
-      renderLampCord();
+    if (lampState.y < 76) {
+      lampState.y = 76;
+      lampState.vy = Math.abs(lampState.vy) * 0.35;
     }
-    requestAnimationFrame(lampPhysicsLoop);
+    renderLampCord();
+
+    const settled =
+      Math.abs(lampState.x - lampState.restX) < 0.08 &&
+      Math.abs(lampState.y - lampState.restY) < 0.08 &&
+      Math.abs(lampState.vx) < 0.15 &&
+      Math.abs(lampState.vy) < 0.15 &&
+      Math.abs(lampState.shadeAngle) < 0.05 &&
+      Math.abs(lampState.shadeVel) < 0.1;
+
+    if (settled) {
+      lampState.x = lampState.restX;
+      lampState.y = lampState.restY;
+      lampState.vx = 0;
+      lampState.vy = 0;
+      lampState.shadeAngle = 0;
+      lampState.shadeVel = 0;
+      renderLampCord();
+      lampRaf = 0;
+      return;
+    }
   }
-  requestAnimationFrame(lampPhysicsLoop);
+  lampRaf = requestAnimationFrame(lampPhysicsLoop);
+}
+
+if (lampPullHit && lampWidget && !prefersReducedMotion) {
+  renderLampCord();
 
   lampPullHit.addEventListener('pointerenter', () => {
     if (!lampState.dragging) {
       lampState.vx += 42;
       lampState.vy += 30;
       lampState.shadeVel += 22;
+      wakeLampPhysics();
     }
   });
 
@@ -2310,6 +2448,7 @@ if (lampPullHit && lampWidget && !prefersReducedMotion) {
       // Elastic recoil snap upward + energetic pendulum swing
       lampState.vy = -180;
       lampState.shadeVel = -lampState.shadeAngle * 5.2;
+      wakeLampPhysics();
     }
   };
 
@@ -2389,7 +2528,11 @@ function moveNavIndicator(activeLink) {
   lastNavTop = top;
 }
 
+let currentActiveSection = null;
+const rulerTicks = [...document.querySelectorAll('.ruler-tick')];
 function setActiveSection(id) {
+  if (currentActiveSection === id) return;
+  currentActiveSection = id;
   let matched = null;
   navLinks.forEach((link) => {
     const isActive = link.hash === `#${id}`;
@@ -2397,7 +2540,7 @@ function setActiveSection(id) {
     if (isActive) matched = link;
   });
   if (matched) moveNavIndicator(matched);
-  document.querySelectorAll('.ruler-tick').forEach((tick) => {
+  rulerTicks.forEach((tick) => {
     tick.classList.toggle('active', tick.dataset.target === `#${id}`);
   });
   heroSculpture?.setSection(id);
@@ -2414,13 +2557,21 @@ const sectionObserver = new IntersectionObserver((entries) => {
 }, { rootMargin: '-32% 0px -56%' });
 sections.forEach((section) => sectionObserver.observe(section));
 
+let cachedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+let cachedSectionTops = sections.map((sec) => ({ id: sec.id, top: sec.offsetTop }));
+function refreshScrollMetrics() {
+  cachedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  cachedSectionTops = sections.map((sec) => ({ id: sec.id, top: sec.offsetTop }));
+}
+window.addEventListener('load', refreshScrollMetrics, { once: true });
+
 function handleScrollUpdate() {
   const y = window.scrollY;
-  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  const maxScroll = cachedMaxScroll;
   const ratio = maxScroll > 0 ? Math.min(Math.max(y / maxScroll, 0), 1) : 0;
 
   if (scrollProgress) {
-    scrollProgress.style.transform = `scaleX(${ratio})`;
+    scrollProgress.style.transform = `scaleX(${ratio.toFixed(4)})`;
   }
   if (backToTopBtn) {
     backToTopBtn.classList.toggle('visible', y > 420);
@@ -2430,11 +2581,10 @@ function handleScrollUpdate() {
   } else if (y < 80) {
     setActiveSection('home');
   } else {
-    const mid = window.innerHeight * 0.42;
-    for (let i = sections.length - 1; i >= 0; i--) {
-      const r = sections[i].getBoundingClientRect();
-      if (r.top <= mid) {
-        setActiveSection(sections[i].id);
+    const probeY = y + window.innerHeight * 0.42;
+    for (let i = cachedSectionTops.length - 1; i >= 0; i--) {
+      if (cachedSectionTops[i].top <= probeY) {
+        setActiveSection(cachedSectionTops[i].id);
         break;
       }
     }
@@ -2443,11 +2593,10 @@ function handleScrollUpdate() {
 }
 
 addEventListener('scroll', () => {
-  handleScrollUpdate();
-  updateCardParallax();
-  updateScrollIllumination();
+  scheduleScrollSync();
 }, { passive: true });
 addEventListener('resize', () => {
+  refreshScrollMetrics();
   const current = document.querySelector('.sidebar .nav-link.active');
   if (current) moveNavIndicator(current);
   updateFilterPill();
@@ -2534,6 +2683,8 @@ filterButtons.forEach((button) => {
     });
 
     rebalanceGrid();
+    refreshScrollMetrics();
+    starBuilder?.cacheLayout();
     filterCount.textContent = `${String(visible).padStart(2, '0')} ${visible === 1 ? 'project' : 'projects'}`;
   });
 });
