@@ -525,21 +525,15 @@ html.js #home [data-b].star-built {
   transform: none;
 }
 
-/* Sections from 01 / Selected Work -> Contact: Live Scroll-Scrubbed Pic & Text Particle Generation (compositor-only, zero lag!) */
-html.js main .section [data-b]:not(.star-built) {
+/* Sections from 01 / Selected Work -> Contact: Live Scroll-Scrubbed Picture Generation ONLY (text stays 100% crisp!) */
+html.js main .section [data-b="img"]:not(.star-built) {
   opacity: var(--rev-op, 0);
-  transform: translate3d(0, var(--rev-y, 20px), 0) scale(var(--rev-scale, 1.028));
+  transform: translate3d(0, var(--rev-y, 14px), 0) scale(var(--rev-scale, 1.022));
+  clip-path: inset(0 0 var(--gen-b, 100%) 0 round 14px);
   transition: none !important;
   will-change: opacity, transform, clip-path;
 }
-html.js main .section [data-b="img"]:not(.star-built) {
-  clip-path: inset(0 0 var(--gen-b, 100%) 0 round 14px);
-}
-html.js main .section [data-b="h"]:not(.star-built),
-html.js main .section [data-b="t"]:not(.star-built) {
-  clip-path: inset(-6px var(--gen-r, 100%) -6px -6px);
-}
-html.js main .section [data-b].star-built {
+html.js main .section [data-b="img"].star-built {
   opacity: 1;
   transform: none;
   clip-path: none;
@@ -552,9 +546,7 @@ html.js main .section [data-b].star-built {
   100% { box-shadow: 0 0 0 0 rgba(201, 168, 106, 0); }
 }
 html.js .project-visual.star-built,
-html.js .portrait.star-built,
-html.js .now-card.star-built,
-html.js .principles.star-built {
+html.js .portrait.star-built {
   animation: ember-materialize 0.95s var(--ease) both;
 }
 
@@ -3136,7 +3128,6 @@ html.xray-mode body {
   .eyebrow-line { transform: scaleX(1) !important; }
   .ambient-spotlight, .star-builder { display: none !important; }
   html.js [data-b] { opacity: 1 !important; clip-path: none !important; transform: none !important; filter: none !important; transition: none !important; animation: none !important; }
-  html.js .project-card.star-built .project-visual,
-  html.js .now-card.star-built,
-  html.js .principles.star-built { animation: none !important; }
+  html.js .project-visual.star-built,
+  html.js .portrait.star-built { animation: none !important; }
 }

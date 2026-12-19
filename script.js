@@ -1730,10 +1730,14 @@ class ReverseScatterAssembler {
 
   observeAll() {
     const heroEls = [...document.querySelectorAll('#home [data-b]')];
-    const sectionEls = [...document.querySelectorAll('main .section [data-b]')];
+    const imageEls = [...document.querySelectorAll('main .section [data-b="img"]')];
+    const nonImageEls = [...document.querySelectorAll('main .section [data-b]:not([data-b="img"])')];
+
+    // Keep all section text, headings & boxes immediately crisp (pictures-only generation!)
+    nonImageEls.forEach((el) => el.classList.add('star-built'));
 
     if (prefersReducedMotion) {
-      [...heroEls, ...sectionEls].forEach((el) => el.classList.add('star-built'));
+      [...heroEls, ...imageEls].forEach((el) => el.classList.add('star-built'));
       return;
     }
 
@@ -1742,15 +1746,13 @@ class ReverseScatterAssembler {
       setTimeout(() => el.classList.add('star-built'), 80 + idx * 70);
     });
 
-    // Every element from 01 / Selected Work -> Contact gets a deterministic reverse-scatter particle cloud!
+    // Only pictures (all 7 project screenshots + portrait) run the live scroll-scrubbed particle generator!
     const sy = window.scrollY;
     this.maxScroll = Math.max(0, document.documentElement.scrollHeight - this.h);
-    this.items = sectionEls.map((el, idx) => {
+    this.items = imageEls.map((el, idx) => {
       const r = el.getBoundingClientRect();
-      const kind = el.getAttribute('data-b') || 'box';
       const item = {
         el,
-        kind,
         docTop: r.top + sy,
         docLeft: r.left,
         width: r.width,
@@ -1811,7 +1813,6 @@ class ReverseScatterAssembler {
         item.el.style.removeProperty('--rev-scale');
         item.el.style.removeProperty('--rev-y');
         item.el.style.removeProperty('--gen-b');
-        item.el.style.removeProperty('--gen-r');
       }
       return;
     }
@@ -1823,29 +1824,13 @@ class ReverseScatterAssembler {
 
     if (!item.wasBuilt && Math.abs(p - item.lastDomP) > 0.004) {
       item.lastDomP = p;
-      if (item.kind === 'img') {
-        const genP = smoothstep(0.14, 0.94, p);
-        const op = smoothstep(0.06, 0.24, p);
-        const inv = 1 - genP;
-        item.el.style.setProperty('--gen-b', `${((1 - genP) * 100).toFixed(2)}%`);
-        item.el.style.setProperty('--rev-op', op.toFixed(3));
-        item.el.style.setProperty('--rev-scale', (1 + inv * 0.02).toFixed(4));
-        item.el.style.setProperty('--rev-y', `${(inv * 12).toFixed(1)}px`);
-      } else if (item.kind === 'h' || item.kind === 't') {
-        const genP = smoothstep(0.14, 0.94, p);
-        const op = smoothstep(0.06, 0.24, p);
-        const inv = 1 - genP;
-        item.el.style.setProperty('--gen-r', `${((1 - genP) * 100).toFixed(2)}%`);
-        item.el.style.setProperty('--rev-op', op.toFixed(3));
-        item.el.style.setProperty('--rev-scale', '1');
-        item.el.style.setProperty('--rev-y', `${(inv * 10).toFixed(1)}px`);
-      } else {
-        const domOp = smoothstep(0.32, 0.88, p);
-        const inv = 1 - domOp;
-        item.el.style.setProperty('--rev-op', domOp.toFixed(3));
-        item.el.style.setProperty('--rev-scale', (1 + inv * 0.018).toFixed(4));
-        item.el.style.setProperty('--rev-y', `${(inv * 16).toFixed(1)}px`);
-      }
+      const genP = smoothstep(0.14, 0.94, p);
+      const op = smoothstep(0.06, 0.24, p);
+      const inv = 1 - genP;
+      item.el.style.setProperty('--gen-b', `${((1 - genP) * 100).toFixed(2)}%`);
+      item.el.style.setProperty('--rev-op', op.toFixed(3));
+      item.el.style.setProperty('--rev-scale', (1 + inv * 0.022).toFixed(4));
+      item.el.style.setProperty('--rev-y', `${(inv * 14).toFixed(1)}px`);
     }
   }
 
@@ -1861,7 +1846,6 @@ class ReverseScatterAssembler {
     el.style.removeProperty('--rev-scale');
     el.style.removeProperty('--rev-y');
     el.style.removeProperty('--gen-b');
-    el.style.removeProperty('--gen-r');
   }
 
   sweepVisible() {
@@ -1953,139 +1937,66 @@ class ReverseScatterAssembler {
 
       this.applyDomState(item);
 
-      // Draw live scroll-scrubbed pic & text particle generation (batched fillRect -> <1ms/frame!)
+      // LIVE PIC GENERATOR ONLY: horizontal champagne-gold scanline sweeps top -> bottom while
+      // ungenerated micro-dust pixel grains below pull inward and snap straight into the scanline!
       if (item.progress > 0.02 && item.progress < 0.96 && rectTop < vh + 180 && rectBottom > -160) {
         anyMoving = true;
         const buckets = item.particles;
         const pGlobal = item.progress;
+        const genP = smoothstep(0.14, 0.94, pGlobal);
         const rLeft = item.docLeft;
         const rWidth = item.width;
         const rHeight = item.height;
+        const genY = rectTop + genP * rHeight;
+        const envIn = smoothstep(0.02, 0.16, pGlobal);
+        const envOut = 1 - smoothstep(0.84, 0.96, pGlobal);
+        const baseAlpha = envIn * envOut * (dark ? 0.88 : 0.72);
+        if (baseAlpha <= 0.01) continue;
 
-        if (item.kind === 'img') {
-          // LIVE PIC GENERATOR: horizontal glowing scanline sweeps top -> bottom while
-          // ungenerated micro-dust pixels below pull inward and snap straight into the scanline!
-          const genP = smoothstep(0.14, 0.94, pGlobal);
-          const genY = rectTop + genP * rHeight;
-          const envIn = smoothstep(0.02, 0.16, pGlobal);
-          const envOut = 1 - smoothstep(0.84, 0.96, pGlobal);
-          const baseAlpha = envIn * envOut * (dark ? 0.86 : 0.72);
-          if (baseAlpha <= 0.01) continue;
+        if (genP > 0.01 && genP < 0.99 && genY > -8 && genY < this.h + 8) {
+          ctx.globalAlpha = baseAlpha * 0.86;
+          ctx.fillStyle = cols[1];
+          ctx.fillRect(rLeft, genY - 0.75, rWidth, 1.5);
 
-          if (genP > 0.01 && genP < 0.99 && genY > -8 && genY < this.h + 8) {
-            // Razor-fine luminous champagne-gold & ivory printing scanline
-            ctx.globalAlpha = baseAlpha * 0.85;
-            ctx.fillStyle = cols[1];
-            ctx.fillRect(rLeft, genY - 0.75, rWidth, 1.5);
-
-            // Sizzling micro-sparks dancing along the active generation edge
-            const edgeCount = Math.min(26, Math.max(10, Math.round(rWidth / 28)));
-            ctx.globalAlpha = baseAlpha;
-            ctx.fillStyle = cols[0];
-            for (let e = 0; e < edgeCount; e++) {
-              const ex = rLeft + ((e + 0.5) / edgeCount) * rWidth + Math.sin(tSec * 7 + e * 2.1) * 4;
-              const ey = genY + Math.cos(tSec * 9 + e * 1.9) * 3.5;
-              const esz = 1.6 + (e % 2) * 0.9;
-              ctx.fillRect(ex, ey, esz, esz);
-            }
-          }
-
+          const edgeCount = Math.min(28, Math.max(10, Math.round(rWidth / 26)));
           ctx.globalAlpha = baseAlpha;
-          for (let c = 0; c < buckets.length; c++) {
-            const pts = buckets[c];
-            if (!pts.length) continue;
-            ctx.fillStyle = cols[c];
-            for (let k = 0; k < pts.length; k++) {
-              const pt = pts[k];
-              if (pt.ny < genP - 0.04) continue; // Already printed cleanly into the photo above!
-              const ahead = clamp01((pt.ny - genP) / 0.58);
-              const s = Math.pow(ahead, 1.15) * (0.35 + (1 - pGlobal) * 0.85);
-              const hx = rLeft + pt.nx * rWidth;
-              const hy = rectTop + pt.ny * rHeight;
-              const dist = s * pt.spread * 1.35;
-              const ang = s * pt.curl;
-              const cosA = Math.cos(ang);
-              const sinA = Math.sin(ang);
-              const dx = pt.dirX * cosA - pt.dirY * sinA;
-              const dy = pt.dirX * sinA + pt.dirY * cosA;
-              const x = hx + dx * dist;
-              const y = hy + dy * dist + s * 16;
-              if (x < -4 || x > this.w + 4 || y < -4 || y > this.h + 4) continue;
-              const nearEdge = 1 - clamp01(Math.abs(pt.ny - genP) / 0.14);
-              const sz = pt.sz * (0.95 + s * 0.55 + nearEdge * 0.65);
-              ctx.fillRect(x, y, sz, sz);
-            }
+          ctx.fillStyle = cols[0];
+          for (let e = 0; e < edgeCount; e++) {
+            const ex = rLeft + ((e + 0.5) / edgeCount) * rWidth + Math.sin(tSec * 7 + e * 2.1) * 4;
+            const ey = genY + Math.cos(tSec * 9 + e * 1.9) * 3.5;
+            const esz = 1.6 + (e % 2) * 0.9;
+            ctx.fillRect(ex, ey, esz, esz);
           }
-        } else if (item.kind === 'h' || item.kind === 't') {
-          // LIVE TEXT GENERATOR: crisp left-to-right micro-dust printing edge
-          const genP = smoothstep(0.14, 0.94, pGlobal);
-          const genX = rLeft + genP * rWidth;
-          const envIn = smoothstep(0.02, 0.16, pGlobal);
-          const envOut = 1 - smoothstep(0.84, 0.96, pGlobal);
-          const baseAlpha = envIn * envOut * (dark ? 0.82 : 0.66);
-          if (baseAlpha <= 0.01) continue;
+        }
 
-          if (genP > 0.02 && genP < 0.98 && genX > -8 && genX < this.w + 8) {
-            const edgeDots = Math.min(10, Math.max(4, Math.round(rHeight / 9)));
-            ctx.globalAlpha = baseAlpha;
-            ctx.fillStyle = cols[1];
-            for (let e = 0; e < edgeDots; e++) {
-              const ex = genX + Math.sin(tSec * 9 + e * 2.3) * 2.5;
-              const ey = rectTop + ((e + 0.5) / edgeDots) * rHeight;
-              ctx.fillRect(ex, ey, 2.0, 2.0);
-            }
-          }
+        ctx.globalAlpha = baseAlpha;
+        for (let c = 0; c < buckets.length; c++) {
+          const pts = buckets[c];
+          if (!pts.length) continue;
+          ctx.fillStyle = cols[c];
 
-          ctx.globalAlpha = baseAlpha;
-          for (let c = 0; c < buckets.length; c++) {
-            const pts = buckets[c];
-            if (!pts.length) continue;
-            ctx.fillStyle = cols[c];
-            for (let k = 0; k < pts.length; k++) {
-              const pt = pts[k];
-              if (pt.nx < genP - 0.05) continue;
-              const ahead = clamp01((pt.nx - genP) / 0.55);
-              const s = Math.pow(ahead, 1.2) * (0.3 + (1 - pGlobal) * 0.85);
-              const hx = rLeft + pt.nx * rWidth;
-              const hy = rectTop + pt.ny * rHeight;
-              const dist = s * pt.spread * 1.2;
-              const x = hx + pt.dirX * dist;
-              const y = hy + pt.dirY * dist + s * 10;
-              if (x < -4 || x > this.w + 4 || y < -4 || y > this.h + 4) continue;
-              const sz = pt.sz * (0.9 + s * 0.45);
-              ctx.fillRect(x, y, sz, sz);
-            }
-          }
-        } else {
-          // BOXES / FORMS: radial micro-dust condensation
-          const envIn = smoothstep(0.02, 0.22, pGlobal);
-          const envOut = 1 - smoothstep(0.64, 0.92, pGlobal);
-          const baseAlpha = envIn * envOut * (dark ? 0.78 : 0.62);
-          if (baseAlpha <= 0.01) continue;
+          for (let k = 0; k < pts.length; k++) {
+            const pt = pts[k];
+            if (pt.ny < genP - 0.04) continue; // Already generated cleanly into photo above!
+            const ahead = clamp01((pt.ny - genP) / 0.58);
+            const s = Math.pow(ahead, 1.15) * (0.35 + (1 - pGlobal) * 0.85);
+            const hx = rLeft + pt.nx * rWidth;
+            const hy = rectTop + pt.ny * rHeight;
+            const dist = s * pt.spread * 1.4;
+            const ang = s * pt.curl;
+            const cosA = Math.cos(ang);
+            const sinA = Math.sin(ang);
+            const dx = pt.dirX * cosA - pt.dirY * sinA;
+            const dy = pt.dirX * sinA + pt.dirY * cosA;
 
-          ctx.globalAlpha = baseAlpha;
-          for (let c = 0; c < buckets.length; c++) {
-            const pts = buckets[c];
-            if (!pts.length) continue;
-            ctx.fillStyle = cols[c];
-            for (let k = 0; k < pts.length; k++) {
-              const pt = pts[k];
-              const lp = clamp01((pGlobal - pt.stagger * 0.55) / (1 - pt.stagger * 0.55));
-              const s = Math.pow(1 - lp, 1.5);
-              const hx = rLeft + pt.nx * rWidth;
-              const hy = rectTop + pt.ny * rHeight;
-              const dist = s * pt.spread;
-              const ang = s * pt.curl;
-              const cosA = Math.cos(ang);
-              const sinA = Math.sin(ang);
-              const dx = pt.dirX * cosA - pt.dirY * sinA;
-              const dy = pt.dirX * sinA + pt.dirY * cosA;
-              const x = hx + dx * dist;
-              const y = hy + dy * dist + s * 14;
-              if (x < -4 || x > this.w + 4 || y < -4 || y > this.h + 4) continue;
-              const sz = pt.sz * (0.9 + s * 0.45);
-              ctx.fillRect(x, y, sz, sz);
-            }
+            const x = hx + dx * dist;
+            const y = hy + dy * dist + s * 16;
+
+            if (x < -4 || x > this.w + 4 || y < -4 || y > this.h + 4) continue;
+
+            const nearEdge = 1 - clamp01(Math.abs(pt.ny - genP) / 0.14);
+            const sz = pt.sz * (0.95 + s * 0.55 + nearEdge * 0.65);
+            ctx.fillRect(x, y, sz, sz);
           }
         }
       }
@@ -2791,7 +2702,7 @@ filterButtons.forEach((button) => {
       card.classList.remove('filter-entering');
       if (show) {
         starBuilder?.finishImmediately(card);
-        card.querySelectorAll('[data-b]').forEach((child) => starBuilder?.finishImmediately(child));
+        card.querySelectorAll('[data-b="img"]').forEach((imgEl) => starBuilder?.finishImmediately(imgEl));
         card.classList.add('star-built');
         card.style.animationDelay = `${Math.min(visible * 45, 220)}ms`;
         void card.offsetWidth;
