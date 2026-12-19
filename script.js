@@ -1792,13 +1792,13 @@ class ReverseScatterAssembler {
     if (width === 0 && height === 0) return 1;
     const vh = Math.max(1, this.h);
     const maxScroll = this.maxScroll || 0;
-    const bottomBoost = maxScroll > 0 && y > maxScroll - 180
-      ? clamp01((y - (maxScroll - 180)) / 160)
+    const bottomBoost = maxScroll > 0 && y > maxScroll - 160
+      ? clamp01((y - (maxScroll - 160)) / 150)
       : 0;
 
-    // Generous viewport sweep (0.96*vh -> 0.22*vh) so the picture generates smoothly as you scroll
-    const startY = vh * 0.96;
-    const endY = vh * 0.22;
+    // Wide viewport sweep (0.92*vh -> 0.16*vh) so the picture generates slowly & visibly as you scroll
+    const startY = vh * 0.92;
+    const endY = vh * 0.16;
     const raw = (startY - rectTop) / Math.max(1, startY - endY);
     return clamp01(Math.max(raw, bottomBoost));
   }
@@ -1825,7 +1825,7 @@ class ReverseScatterAssembler {
 
     if (!item.wasBuilt && Math.abs(p - item.lastDomP) > 0.0008) {
       item.lastDomP = p;
-      const genP = smoothstep(0.06, 0.99, p);
+      const genP = smoothstep(0.04, 0.992, p);
       const op = smoothstep(0.02, 0.18, p);
       const inv = 1 - genP;
       item.el.style.setProperty('--gen-b', `${((1 - genP) * 100).toFixed(2)}%`);
@@ -1906,10 +1906,10 @@ class ReverseScatterAssembler {
       ctx.fillRect(a.x, a.y, a.sz, a.sz);
     }
 
-    // 2. Smooth, Fluid Scroll-Scrubbed Picture Particle Generation (never instant!)
+    // 2. Slow, Silky Scroll-Scrubbed Picture Particle Generation (~2.4s smooth sweep, never instant!)
     const dtSafe = Math.max(dt, 0.008);
-    const smoothDamp = 1 - Math.exp(-4.6 * dtSafe);
-    const maxStep = dtSafe * 1.12; // Caps fast scroll-flick speed so every pic prints smoothly over ~0.9s
+    const smoothDamp = 1 - Math.exp(-2.1 * dtSafe);
+    const maxStep = dtSafe * 0.42; // Slow cinematic print (~2.4s top -> bottom even after a fast scroll flick)
     const vh = this.h;
     const sy = window.scrollY;
     let anyMoving = false;
@@ -1931,9 +1931,10 @@ class ReverseScatterAssembler {
       }
 
       const diff = targetP - item.progress;
-      if (Math.abs(diff) > 0.0008) {
+      if (Math.abs(diff) > 0.0006) {
         const rawStep = diff * smoothDamp;
-        const step = Math.abs(rawStep) > maxStep ? Math.sign(rawStep) * maxStep : rawStep;
+        const limit = rawStep < 0 ? maxStep * 1.15 : maxStep;
+        const step = Math.abs(rawStep) > limit ? Math.sign(rawStep) * limit : rawStep;
         item.progress = clamp01(item.progress + step);
         anyMoving = true;
       } else if (item.progress !== targetP) {
@@ -1942,38 +1943,38 @@ class ReverseScatterAssembler {
 
       this.applyDomState(item);
 
-      // LIVE PIC GENERATOR ONLY: silky horizontal champagne-gold scanline sweeps top -> bottom while
-      // ungenerated micro-dust pixel grains below pull inward and snap straight into the scanline!
-      if (item.progress > 0.01 && item.progress < 0.994 && rectTop < vh + 180 && rectBottom > -160) {
+      // LIVE PIC GENERATOR ONLY: slow horizontal champagne-gold scanline sweeps top -> bottom while
+      // ungenerated micro-dust pixel grains below drift inward and crystallize into the scanline!
+      if (item.progress > 0.008 && item.progress < 0.994 && rectTop < vh + 180 && rectBottom > -160) {
         anyMoving = true;
         const buckets = item.particles;
         const pGlobal = item.progress;
-        const genP = smoothstep(0.06, 0.99, pGlobal);
+        const genP = smoothstep(0.04, 0.992, pGlobal);
         const rLeft = item.docLeft;
         const rWidth = item.width;
         const rHeight = item.height;
         const genY = rectTop + genP * rHeight;
-        const envIn = smoothstep(0.01, 0.14, pGlobal);
-        const envOut = 1 - smoothstep(0.88, 0.994, pGlobal);
-        const baseAlpha = envIn * envOut * (dark ? 0.90 : 0.74);
+        const envIn = smoothstep(0.008, 0.12, pGlobal);
+        const envOut = 1 - smoothstep(0.92, 0.994, pGlobal);
+        const baseAlpha = envIn * envOut * (dark ? 0.92 : 0.78);
         if (baseAlpha <= 0.01) continue;
 
-        if (genP > 0.008 && genP < 0.994 && genY > -16 && genY < this.h + 16) {
+        if (genP > 0.005 && genP < 0.994 && genY > -18 && genY < this.h + 18) {
           // Soft multi-layered warm champagne-gold scan band + crisp 1.5px printing hairline
           ctx.fillStyle = cols[1];
-          ctx.globalAlpha = baseAlpha * 0.14;
-          ctx.fillRect(rLeft, genY - 2, rWidth, 16);
-          ctx.globalAlpha = baseAlpha * 0.34;
-          ctx.fillRect(rLeft, genY - 1, rWidth, 5);
-          ctx.globalAlpha = baseAlpha * 0.92;
+          ctx.globalAlpha = baseAlpha * 0.16;
+          ctx.fillRect(rLeft, genY - 2, rWidth, 20);
+          ctx.globalAlpha = baseAlpha * 0.36;
+          ctx.fillRect(rLeft, genY - 1, rWidth, 6);
+          ctx.globalAlpha = baseAlpha * 0.94;
           ctx.fillRect(rLeft, genY - 0.75, rWidth, 1.5);
 
-          const edgeCount = Math.min(32, Math.max(12, Math.round(rWidth / 22)));
+          const edgeCount = Math.min(34, Math.max(12, Math.round(rWidth / 22)));
           ctx.globalAlpha = baseAlpha;
           ctx.fillStyle = cols[0];
           for (let e = 0; e < edgeCount; e++) {
-            const ex = rLeft + ((e + 0.5) / edgeCount) * rWidth + Math.sin(tSec * 5.2 + e * 2.1) * 4.5;
-            const ey = genY + Math.cos(tSec * 6.4 + e * 1.9) * 3.8;
+            const ex = rLeft + ((e + 0.5) / edgeCount) * rWidth + Math.sin(tSec * 2.8 + e * 2.1) * 5.0;
+            const ey = genY + Math.cos(tSec * 3.4 + e * 1.9) * 4.2;
             const esz = 1.6 + (e % 2) * 0.9;
             ctx.fillRect(ex, ey, esz, esz);
           }
