@@ -512,79 +512,46 @@ body.loaded .ambient-spotlight { opacity: 1; }
   pointer-events: none;
 }
 
-/* Hero elements: clean crisp entrance on load */
-html.js #home [data-b]:not(.star-built) {
-  opacity: 0;
-  transform: translateY(14px);
+/* Starlight Particle-Builder Scroll Reveal States (gated on html.star-builder-ready so text NEVER vanishes!) */
+html.star-builder-ready [data-b="h"]:not(.star-built),
+html.star-builder-ready [data-b="t"]:not(.star-built) {
+  clip-path: inset(-10px var(--burn-r, 100%) -10px -10px);
+  will-change: clip-path;
 }
-html.js #home [data-b] {
-  transition: opacity 0.65s var(--ease), transform 0.68s var(--ease);
-}
-html.js #home [data-b].star-built {
-  opacity: 1;
-  transform: none;
-}
-
-/* Sections from 01 / Selected Work -> Contact: Live Scroll-Scrubbed Picture Generation ONLY (text stays 100% crisp!) */
-html.js main .section [data-b="img"]:not(.star-built) {
-  opacity: var(--rev-op, 0);
-  transform: translate3d(0, var(--rev-y, 14px), 0) scale(var(--rev-scale, 1.022));
-  clip-path: inset(0 0 var(--gen-b, 100%) 0 round 14px);
-  transition: none !important;
-  will-change: opacity, transform, clip-path;
-}
-html.js main .section [data-b="img"].star-built {
-  opacity: 1;
-  transform: none;
+html.star-builder-ready [data-b="h"].star-built,
+html.star-builder-ready [data-b="t"].star-built {
   clip-path: none;
   will-change: auto;
+}
+
+html.star-builder-ready [data-b="box"]:not(.star-staging):not(.star-built),
+html.star-builder-ready [data-b="img"]:not(.star-staging):not(.star-built) {
+  opacity: 0;
+  transform: translateY(16px) scale(0.988);
+}
+html.star-builder-ready [data-b="box"].star-staging:not(.star-built),
+html.star-builder-ready [data-b="img"].star-staging:not(.star-built) {
+  opacity: 0.24;
+  transform: translateY(6px) scale(0.995);
+  transition: opacity 0.32s var(--ease), transform 0.36s var(--ease);
+}
+html.star-builder-ready [data-b="box"].star-built,
+html.star-builder-ready [data-b="img"].star-built {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.56s var(--ease), transform 0.62s var(--ease);
 }
 
 @keyframes ember-materialize {
-  0% { box-shadow: 0 0 0 0 rgba(201, 168, 106, 0); }
-  32% { box-shadow: 0 0 22px -6px rgba(201, 168, 106, 0.28), inset 0 0 0 1px rgba(201, 168, 106, 0.26); }
-  100% { box-shadow: 0 0 0 0 rgba(201, 168, 106, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+  30% { box-shadow: 0 0 30px -5px rgba(255, 193, 7, 0.38), inset 0 0 0 1px rgba(24, 216, 255, 0.32); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
 }
-html.js .project-visual.star-built,
-html.js .portrait.star-built {
-  animation: ember-materialize 0.95s var(--ease) both;
-}
-
-/* Editorial Revealing Text Animations for Section Headings & Copy (gated on html.text-reveal-ready so text NEVER vanishes!) */
-html.text-reveal-ready main .section [data-b="h"]:not([data-scroll-illuminate]):not(.text-settled),
-html.text-reveal-ready main .section [data-b="t"]:not(.signature-block):not(.text-settled) {
-  transition:
-    clip-path 1.05s cubic-bezier(0.22, 1, 0.36, 1) var(--rev-delay, 0ms),
-    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) var(--rev-delay, 0ms),
-    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--rev-delay, 0ms);
-  will-change: clip-path, transform, opacity;
-}
-html.text-reveal-ready main .section [data-b="h"]:not([data-scroll-illuminate]):not(.text-revealed) {
-  opacity: 0;
-  clip-path: inset(0 0 100% 0);
-  transform: translate3d(0, 26px, 0);
-}
-html.text-reveal-ready main .section header.section-heading[data-b="t"]:not(.text-revealed) {
-  opacity: 0;
-  clip-path: inset(0 100% 0 0);
-  transform: translate3d(-12px, 0, 0);
-}
-html.text-reveal-ready main .section [data-b="t"]:not(.section-heading):not(.signature-block):not(.text-revealed) {
-  opacity: 0;
-  clip-path: inset(0 0 100% 0);
-  transform: translate3d(0, 20px, 0);
-}
-html.text-reveal-ready main .section [data-b="h"].text-revealed:not([data-scroll-illuminate]),
-html.text-reveal-ready main .section [data-b="t"].text-revealed:not(.signature-block) {
-  opacity: 1;
-  clip-path: inset(0 0 0% 0);
-  transform: translate3d(0, 0, 0);
-}
-html.text-reveal-ready main .section [data-b="h"].text-settled:not([data-scroll-illuminate]),
-html.text-reveal-ready main .section [data-b="t"].text-settled:not(.signature-block) {
-  opacity: 1;
-  clip-path: none;
-  will-change: auto;
+html.star-builder-ready .project-visual.star-built,
+html.star-builder-ready .portrait.star-built,
+html.star-builder-ready .now-card.star-built,
+html.star-builder-ready .principles.star-built {
+  animation: ember-materialize 1.05s var(--ease) both;
 }
 
 /* Focus safety: keyboard users never land on an unrevealed element */
@@ -3164,7 +3131,10 @@ html.xray-mode body {
   body.sheet-open main, body.sheet-open .sidebar { transform: none !important; filter: none !important; }
   .eyebrow-line { transform: scaleX(1) !important; }
   .ambient-spotlight, .star-builder { display: none !important; }
-  html.js [data-b] { opacity: 1 !important; clip-path: none !important; transform: none !important; filter: none !important; transition: none !important; animation: none !important; }
-  html.js .project-visual.star-built,
-  html.js .portrait.star-built { animation: none !important; }
+  html.js [data-b],
+  html.star-builder-ready [data-b] { opacity: 1 !important; clip-path: none !important; transform: none !important; filter: none !important; transition: none !important; animation: none !important; }
+  html.star-builder-ready .project-visual.star-built,
+  html.star-builder-ready .portrait.star-built,
+  html.star-builder-ready .now-card.star-built,
+  html.star-builder-ready .principles.star-built { animation: none !important; }
 }

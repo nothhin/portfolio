@@ -1500,11 +1500,11 @@ class HeroParticleSculpture {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Scroll-Scrubbed Fine Micro-Dust Assembly (01 / Work -> Contact)           */
-/*  Crisp 1-2px monochrome + champagne-gold dust grains condensing on scroll  */
+/*  Foreground Starlight Particle Builder (Swarm-Style Scroll Assembly with   */
+/*  Colorful Glowing Dots, 4-Point Stars & Burn-Line Sweeps)                  */
 /* -------------------------------------------------------------------------- */
-const STAR_DARK_PALETTE = ['#f4f4f6', '#c9a86a', '#e7d6b8', '#8a8a96'];
-const STAR_LIGHT_PALETTE = ['#18181b', '#9a7332', '#52525b', '#a1a1aa'];
+const STAR_DARK_PALETTE = ['#FFC107', '#18D8FF', '#F6D999', '#D98B27', '#F6F4EE', '#FF9F68', '#7DD3FC'];
+const STAR_LIGHT_PALETTE = ['#D97706', '#0284C7', '#B45309', '#78350F', '#0369A1', '#EA580C', '#18181B'];
 
 function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -1515,111 +1515,76 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function buildElementParticleCloud(el, seed) {
-  const rand = createMulberry32(seed);
-  const kind = el.getAttribute('data-b') || 'box';
-  const isImg = kind === 'img';
-  const isText = kind === 'h' || kind === 't';
-  const isCard = el.classList.contains('project-card') || el.classList.contains('now-card') || el.classList.contains('principles') || el.classList.contains('booking-form') || el.classList.contains('booking-block');
-  const isMobile = window.innerWidth < 700;
-  const count = isImg
-    ? (isMobile ? 120 : 240)
-    : isCard
-      ? (isMobile ? 100 : 190)
-      : kind === 'h'
-        ? (isMobile ? 76 : 140)
-        : (isMobile ? 64 : 115);
-
-  const buckets = [[], [], [], []];
-  const lineBands = kind === 'h' ? 2 : 3;
-
-  for (let i = 0; i < count; i++) {
-    let nx;
-    let ny;
-
-    if (isImg) {
-      // Images: 30% hairline frame perimeter + 70% fine interior pixel-matrix dust grid
-      if (i < count * 0.30) {
-        const side = Math.floor(rand() * 4);
-        const t = rand();
-        const jitter = (rand() - 0.5) * 0.018;
-        if (side === 0) { nx = t; ny = clamp01(jitter); }
-        else if (side === 1) { nx = clamp01(1 + jitter); ny = t; }
-        else if (side === 2) { nx = t; ny = clamp01(1 + jitter); }
-        else { nx = clamp01(jitter); ny = t; }
-      } else {
-        const gridIdx = i - Math.floor(count * 0.30);
-        const cols = isMobile ? 12 : 18;
-        const rows = Math.max(6, Math.ceil((count * 0.70) / cols));
-        const gx = (gridIdx % cols) + 0.15 + rand() * 0.7;
-        const gy = (Math.floor(gridIdx / cols) % rows) + 0.15 + rand() * 0.7;
-        nx = clamp01(gx / cols);
-        ny = clamp01(gy / rows);
-      }
-    } else if (isText) {
-      // Text & headings: fine micro-dust along crisp horizontal typographic baselines
-      const band = i % lineBands;
-      const bandCenter = (band + 0.5) / lineBands;
-      nx = 0.01 + rand() * 0.96;
-      ny = clamp01(bandCenter + (rand() - 0.5) * (0.30 / lineBands));
-    } else {
-      // Boxes / cards / filters: 68% crisp perimeter + 32% subtle interior grains
-      if (i < count * 0.68) {
-        const side = Math.floor(rand() * 4);
-        const t = rand();
-        const jitter = (rand() - 0.5) * 0.022;
-        if (side === 0) { nx = t; ny = clamp01(jitter); }
-        else if (side === 1) { nx = clamp01(1 + jitter); ny = t; }
-        else if (side === 2) { nx = t; ny = clamp01(1 + jitter); }
-        else { nx = clamp01(jitter); ny = t; }
-      } else {
-        nx = 0.04 + rand() * 0.92;
-        ny = 0.06 + rand() * 0.88;
-      }
-    }
-
-    // Disciplined outward vector from element center (tight architectural pull-in, zero messy confetti)
-    let dx = (nx - 0.5) * 1.9 + (rand() - 0.5) * 0.85;
-    let dy = (ny - 0.5) * 1.9 + (rand() - 0.5) * 0.85;
-    const len = Math.hypot(dx, dy) || 1;
-    dx /= len;
-    dy /= len;
-
-    // Editorial monochrome + champagne-gold balance
-    const roll = rand();
-    let colorIdx = 0;
-    if (roll < 0.46) colorIdx = 0;      // monochrome ink / white
-    else if (roll < 0.80) colorIdx = 1; // champagne gold
-    else if (roll < 0.92) colorIdx = 2; // warm ivory-gold / charcoal
-    else colorIdx = 3;                  // subtle silver
-
-    buckets[colorIdx].push({
-      nx,
-      ny,
-      dirX: dx,
-      dirY: dy,
-      spread: (isImg ? 32 : isText ? 18 : 26) + rand() * (isImg ? 68 : isText ? 40 : 58),
-      curl: (rand() - 0.5) * 0.65,
-      sz: 1.0 + rand() * 0.95, // strictly crisp 1.0px - 1.95px micro-dust
-      stagger: rand() * 0.20
-    });
+function drawStar4(ctx, x, y, r, color, alpha, rot = 0) {
+  if (alpha <= 0.01 || r <= 0.3) return;
+  ctx.save();
+  ctx.translate(x, y);
+  if (rot) ctx.rotate(rot);
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  const inner = r * 0.24;
+  for (let i = 0; i < 8; i++) {
+    const rad = i % 2 === 0 ? r : inner;
+    const ang = (i * Math.PI) / 4;
+    const px = Math.cos(ang) * rad;
+    const py = Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
   }
-  return buckets;
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
-class ReverseScatterAssembler {
+function drawGlowingDot(ctx, x, y, r, color, alpha, isDark) {
+  if (alpha <= 0.01 || r <= 0.2) return;
+  ctx.save();
+  if (isDark) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha * 0.32));
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function pointOnRectPerimeter(rect, u) {
+  const w = Math.max(1, rect.width);
+  const h = Math.max(1, rect.height);
+  const perim = 2 * (w + h);
+  let d = (((u % 1) + 1) % 1) * perim;
+  if (d <= w) return { x: rect.left + d, y: rect.top };
+  d -= w;
+  if (d <= h) return { x: rect.right, y: rect.top + d };
+  d -= h;
+  if (d <= w) return { x: rect.right - d, y: rect.bottom };
+  d -= w;
+  return { x: rect.left, y: rect.bottom - d };
+}
+
+class StarlightBuilder {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.w = window.innerWidth;
     this.h = window.innerHeight;
     this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    this.items = [];
+    this.tasks = [];
     this.sparks = [];
     this.ambient = [];
+    this.builtSet = new WeakSet();
+    this.startedSet = new WeakSet();
     this.raf = 0;
     this.lastTime = 0;
     this.lastTrailAt = 0;
+    this.observer = null;
 
     this.resize();
     this.seedAmbientStars();
@@ -1627,6 +1592,7 @@ class ReverseScatterAssembler {
 
     if (!prefersReducedMotion) {
       this.bindPointerInteractions();
+      this.ensureLoop();
     }
   }
 
@@ -1638,40 +1604,36 @@ class ReverseScatterAssembler {
     return this.isDark() ? STAR_DARK_PALETTE : STAR_LIGHT_PALETTE;
   }
 
+  pickColor() {
+    const p = this.palette();
+    return p[Math.floor(Math.random() * p.length)];
+  }
+
   resize() {
     this.w = window.innerWidth;
     this.h = window.innerHeight;
     this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
-    this.cacheLayout();
   }
 
   cacheLayout() {
-    const sy = window.scrollY;
-    this.maxScroll = Math.max(0, document.documentElement.scrollHeight - this.h);
-    for (let i = 0; i < this.items.length; i++) {
-      const it = this.items[i];
-      const r = it.el.getBoundingClientRect();
-      it.docTop = r.top + sy;
-      it.docLeft = r.left;
-      it.width = r.width;
-      it.height = r.height;
-    }
+    this.sweepVisible();
   }
 
   seedAmbientStars() {
     this.ambient = [];
-    const count = this.w < 700 ? 14 : 24;
+    const count = this.w < 700 ? 18 : 34;
     for (let i = 0; i < count; i++) {
       this.ambient.push({
         x: Math.random() * this.w,
         y: Math.random() * this.h,
-        sz: 1.0 + Math.random() * 0.7,
+        r: 1.1 + Math.random() * 2.1,
+        star: Math.random() < 0.42,
         phase: Math.random() * Math.PI * 2,
-        speed: 0.6 + Math.random() * 1.1,
-        driftX: (Math.random() - 0.5) * 6,
-        driftY: -3 - Math.random() * 6,
+        speed: 0.7 + Math.random() * 1.4,
+        driftX: (Math.random() - 0.5) * 9,
+        driftY: -4 - Math.random() * 9,
         colorIdx: Math.floor(Math.random() * STAR_DARK_PALETTE.length)
       });
     }
@@ -1681,195 +1643,205 @@ class ReverseScatterAssembler {
     if (isFinePointer) {
       window.addEventListener('pointermove', (e) => {
         const now = performance.now();
-        if (now - this.lastTrailAt < 52) return;
+        if (now - this.lastTrailAt < 34) return;
         this.lastTrailAt = now;
-        this.emitSpark(e.clientX + (Math.random() - 0.5) * 5, e.clientY + (Math.random() - 0.5) * 5, {
-          vx: (Math.random() - 0.5) * 18,
-          vy: -10 - Math.random() * 16,
-          sz: 1.2 + Math.random() * 0.7,
-          life: 0.42 + Math.random() * 0.25
+        this.emitSpark(e.clientX + (Math.random() - 0.5) * 8, e.clientY + (Math.random() - 0.5) * 8, {
+          vx: (Math.random() - 0.5) * 28,
+          vy: -14 - Math.random() * 26,
+          r: 1.4 + Math.random() * 2.4,
+          star: Math.random() < 0.45,
+          life: 0.55 + Math.random() * 0.35
         });
       }, { passive: true });
     }
 
     window.addEventListener('click', (e) => {
       if (e.target instanceof Element && e.target.closest('input, textarea, select, button, a')) return;
-      this.emitBurst(e.clientX, e.clientY, 12);
+      this.emitBurst(e.clientX, e.clientY, 14);
     }, { passive: true });
   }
 
   emitSpark(x, y, opts = {}) {
-    if (prefersReducedMotion || this.sparks.length > 220) return;
+    if (prefersReducedMotion || this.sparks.length > 420) return;
     this.sparks.push({
       x,
       y,
-      vx: opts.vx ?? (Math.random() - 0.5) * 70,
-      vy: opts.vy ?? (Math.random() - 0.5) * 70 - 14,
-      sz: opts.sz ?? (1.2 + Math.random() * 0.9),
-      colorIdx: opts.colorIdx ?? Math.floor(Math.random() * STAR_DARK_PALETTE.length),
-      life: opts.life ?? (0.45 + Math.random() * 0.35),
-      age: 0
+      vx: opts.vx ?? (Math.random() - 0.5) * 85,
+      vy: opts.vy ?? (Math.random() - 0.5) * 85 - 20,
+      r: opts.r ?? (1.6 + Math.random() * 2.6),
+      star: opts.star ?? Math.random() < 0.38,
+      color: opts.color ?? this.pickColor(),
+      life: opts.life ?? (0.55 + Math.random() * 0.45),
+      age: 0,
+      rot: Math.random() * Math.PI
     });
     this.ensureLoop();
   }
 
-  emitBurst(x, y, count = 16) {
+  emitBurst(x, y, count = 18, customColors = null) {
     if (prefersReducedMotion) return;
+    const cols = customColors || this.palette();
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-      const spd = 38 + Math.random() * 105;
+      const spd = 45 + Math.random() * 140;
       this.emitSpark(x, y, {
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 10,
-        sz: 1.3 + Math.random() * 0.9,
-        colorIdx: i % STAR_DARK_PALETTE.length,
-        life: 0.45 + Math.random() * 0.32
+        vy: Math.sin(ang) * spd - 12,
+        r: 1.8 + Math.random() * 3.1,
+        star: Math.random() < 0.5,
+        color: cols[i % cols.length],
+        life: 0.55 + Math.random() * 0.45
       });
     }
   }
 
   observeAll() {
-    const heroEls = [...document.querySelectorAll('#home [data-b]')];
-    const imageEls = [...document.querySelectorAll('main .section [data-b="img"]')];
-    const nonImageEls = [...document.querySelectorAll('main .section [data-b]:not([data-b="img"])')];
-
-    // Keep all section text, headings & boxes immediately crisp (pictures-only generation!)
-    nonImageEls.forEach((el) => el.classList.add('star-built'));
-
+    const els = [...document.querySelectorAll('[data-b]')];
+    if (!els.length) return;
     if (prefersReducedMotion) {
-      [...heroEls, ...imageEls].forEach((el) => el.classList.add('star-built'));
+      els.forEach((el) => {
+        el.classList.add('star-built');
+        this.builtSet.add(el);
+      });
       return;
     }
 
-    // Hero elements reveal crisply on load alongside the W+ Prism Crest
+    // Arm star-builder CSS states ONLY once JS observer is guaranteed active
+    document.documentElement.classList.add('star-builder-ready');
+
+    const heroEls = els.filter((el) => el.closest('#home'));
+    const belowEls = els.filter((el) => !el.closest('#home'));
+
+    // Hero elements sweep cleanly right after shutter opens
     heroEls.forEach((el, idx) => {
-      setTimeout(() => el.classList.add('star-built'), 80 + idx * 70);
+      setTimeout(() => this.triggerBuild(el), 90 + idx * 90);
     });
 
-    // Only pictures (all 7 project screenshots + portrait) run the live scroll-scrubbed particle generator!
-    const sy = window.scrollY;
-    this.maxScroll = Math.max(0, document.documentElement.scrollHeight - this.h);
-    this.items = imageEls.map((el, idx) => {
-      const r = el.getBoundingClientRect();
-      const item = {
-        el,
-        docTop: r.top + sy,
-        docLeft: r.left,
-        width: r.width,
-        height: r.height,
-        particles: buildElementParticleCloud(el, 4109 + idx * 131),
-        progress: 0,
-        lastDomP: -1,
-        wasBuilt: false,
-        forceScatterUntil: 0
-      };
-      item.progress = this.computeTargetProgress(r.top, r.width, r.height, sy);
-      item.wasBuilt = item.progress >= 0.994;
-      this.applyDomState(item);
-      return item;
-    });
+    if (this.observer) this.observer.disconnect();
+    this.observer = new IntersectionObserver((entries) => {
+      let stagger = 0;
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        this.observer.unobserve(el);
+        if (!this.startedSet.has(el)) {
+          setTimeout(() => this.triggerBuild(el), stagger);
+          stagger = Math.min(stagger + 65, 220);
+        }
+      });
+    }, { rootMargin: '0px 0px -3% 0px', threshold: 0.02 });
 
-    // Recache after fonts/images settle or main height changes (e.g. FAQ accordion, filters)
-    window.addEventListener('load', () => this.cacheLayout(), { once: true });
-    document.fonts?.ready.then(() => this.cacheLayout());
-    if (typeof ResizeObserver !== 'undefined') {
-      const mainEl = document.getElementById('main');
-      if (mainEl) {
-        let roTimer = 0;
-        new ResizeObserver(() => {
-          clearTimeout(roTimer);
-          roTimer = setTimeout(() => {
-            this.cacheLayout();
-            refreshScrollMetrics();
-          }, 80);
-        }).observe(mainEl);
-      }
-    }
-    this.ensureLoop();
-  }
-
-  computeTargetProgress(rectTop, width, height, y) {
-    if (width === 0 && height === 0) return 1;
-    const vh = Math.max(1, this.h);
-    const maxScroll = this.maxScroll || 0;
-    const bottomBoost = maxScroll > 0 && y > maxScroll - 160
-      ? clamp01((y - (maxScroll - 160)) / 150)
-      : 0;
-
-    // Wide viewport sweep (0.92*vh -> 0.16*vh) so the picture generates slowly & visibly as you scroll
-    const startY = vh * 0.92;
-    const endY = vh * 0.16;
-    const raw = (startY - rectTop) / Math.max(1, startY - endY);
-    return clamp01(Math.max(raw, bottomBoost));
-  }
-
-  applyDomState(item) {
-    const p = item.progress;
-    if (p >= 0.994) {
-      if (!item.wasBuilt || item.lastDomP < 0.994) {
-        item.wasBuilt = true;
-        item.lastDomP = 1;
-        item.el.classList.add('star-built');
-        item.el.style.removeProperty('--rev-op');
-        item.el.style.removeProperty('--rev-scale');
-        item.el.style.removeProperty('--rev-y');
-        item.el.style.removeProperty('--gen-b');
-      }
-      return;
-    }
-
-    if (item.wasBuilt && p < 0.97) {
-      item.wasBuilt = false;
-      item.el.classList.remove('star-built');
-    }
-
-    if (!item.wasBuilt && Math.abs(p - item.lastDomP) > 0.0008) {
-      item.lastDomP = p;
-      const genP = smoothstep(0.04, 0.992, p);
-      const op = smoothstep(0.02, 0.18, p);
-      const inv = 1 - genP;
-      item.el.style.setProperty('--gen-b', `${((1 - genP) * 100).toFixed(2)}%`);
-      item.el.style.setProperty('--rev-op', op.toFixed(3));
-      item.el.style.setProperty('--rev-scale', (1 + inv * 0.026).toFixed(4));
-      item.el.style.setProperty('--rev-y', `${(inv * 16).toFixed(1)}px`);
-    }
-  }
-
-  finishImmediately(el) {
-    const found = this.items.find((it) => it.el === el);
-    if (found) {
-      found.progress = 1;
-      found.lastDomP = 1;
-      found.wasBuilt = true;
-    }
-    el.classList.add('star-built');
-    el.style.removeProperty('--rev-op');
-    el.style.removeProperty('--rev-scale');
-    el.style.removeProperty('--rev-y');
-    el.style.removeProperty('--gen-b');
+    belowEls.forEach((el) => this.observer.observe(el));
+    requestAnimationFrame(() => this.sweepVisible());
   }
 
   sweepVisible() {
-    // Live scrub runs every RAF frame; this keeps external callers happy
+    if (prefersReducedMotion) return;
+    const vh = window.innerHeight;
+    let stagger = 0;
+    document.querySelectorAll('[data-b]:not(.star-built)').forEach((el) => {
+      if (this.startedSet.has(el)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      if (r.top < vh * 0.96 && r.bottom > -20) {
+        setTimeout(() => this.triggerBuild(el), stagger);
+        stagger = Math.min(stagger + 55, 200);
+      } else if (r.bottom <= -20) {
+        this.finishImmediately(el);
+      }
+    });
+  }
+
+  finishImmediately(el) {
+    if (!el) return;
+    el.style.removeProperty('--burn-r');
+    el.classList.remove('star-staging');
+    el.classList.add('star-built');
+    this.startedSet.add(el);
+    this.builtSet.add(el);
+  }
+
+  triggerBuild(el) {
+    if (!el || this.startedSet.has(el) || this.builtSet.has(el)) return;
+    if (prefersReducedMotion) {
+      this.finishImmediately(el);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) {
+      this.finishImmediately(el);
+      return;
+    }
+
+    this.startedSet.add(el);
+    const kind = el.getAttribute('data-b') || 'box';
+    const isText = kind === 'h' || kind === 't';
+    const duration = kind === 'h' ? 680 : kind === 't' ? 620 : 860;
+    const cols = this.palette();
+
+    if (isText) {
+      el.style.setProperty('--burn-r', '100%');
+      this.tasks.push({
+        el,
+        kind,
+        startAt: performance.now(),
+        duration,
+        colorA: cols[0],
+        colorB: cols[1],
+        lastEmit: 0
+      });
+    } else {
+      el.classList.add('star-staging');
+      const dotCount = Math.min(64, Math.max(24, Math.round((r.width + r.height) / 16)));
+      const flock = [];
+      for (let i = 0; i < dotCount; i++) {
+        const u = i / dotCount;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 55 + Math.random() * 140;
+        const target = pointOnRectPerimeter(r, u);
+        flock.push({
+          u,
+          sx: target.x + Math.cos(angle) * dist,
+          sy: target.y + Math.sin(angle) * dist,
+          r: 1.5 + Math.random() * 2.5,
+          star: i % 4 === 0,
+          color: cols[i % cols.length],
+          delay: Math.random() * 0.14
+        });
+      }
+      this.tasks.push({
+        el,
+        kind,
+        startAt: performance.now(),
+        duration,
+        flock,
+        revealed: false,
+        colorA: cols[0],
+        colorB: cols[1]
+      });
+    }
+
     this.ensureLoop();
   }
 
   rebuildVisible() {
     if (prefersReducedMotion) return;
     const vh = window.innerHeight;
-    const now = performance.now();
-    this.items.forEach((item) => {
-      const r = item.el.getBoundingClientRect();
+    let stagger = 0;
+    document.querySelectorAll('[data-b]').forEach((el) => {
+      const r = el.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) return;
-      if (r.top < vh * 1.02 && r.bottom > 10) {
-        item.progress = 0;
-        item.wasBuilt = false;
-        item.el.classList.remove('star-built');
-        item.forceScatterUntil = now + 220;
-        this.applyDomState(item);
+      if (r.top < vh * 0.98 && r.bottom > 10) {
+        this.startedSet.delete(el);
+        this.builtSet.delete(el);
+        el.classList.remove('star-built', 'star-staging');
+        if (el.getAttribute('data-b') === 'h' || el.getAttribute('data-b') === 't') {
+          el.style.setProperty('--burn-r', '100%');
+        }
+        setTimeout(() => this.triggerBuild(el), stagger);
+        stagger = Math.min(stagger + 70, 320);
       }
     });
-    this.ensureLoop();
   }
 
   ensureLoop() {
@@ -1890,160 +1862,180 @@ class ReverseScatterAssembler {
     const ctx = this.ctx;
     const dark = this.isDark();
     const cols = this.palette();
-    const tSec = now * 0.001;
-
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
 
-    // 1. Ultra-faint 1px architectural ambient dust specks
+    // 1. Subtle drifting colorful stardust across the viewport
+    const tSec = now * 0.001;
     for (let i = 0; i < this.ambient.length; i++) {
       const a = this.ambient[i];
       a.x = (a.x + a.driftX * dt + this.w) % this.w;
-      a.y = (a.y + (a.driftY - scrollVelocity * 1.4) * dt + this.h) % this.h;
-      const tw = 0.08 + 0.16 * (0.5 + 0.5 * Math.sin(tSec * a.speed + a.phase));
-      ctx.globalAlpha = tw;
-      ctx.fillStyle = cols[a.colorIdx % cols.length];
-      ctx.fillRect(a.x, a.y, a.sz, a.sz);
-    }
-
-    // 2. Slow, Silky Scroll-Scrubbed Picture Particle Generation (~2.4s smooth sweep, never instant!)
-    const dtSafe = Math.max(dt, 0.008);
-    const smoothDamp = 1 - Math.exp(-2.1 * dtSafe);
-    const maxStep = dtSafe * 0.42; // Slow cinematic print (~2.4s top -> bottom even after a fast scroll flick)
-    const vh = this.h;
-    const sy = window.scrollY;
-    let anyMoving = false;
-
-    for (let i = 0; i < this.items.length; i++) {
-      const item = this.items[i];
-      if (item.width === 0 && item.height === 0) continue;
-      const rectTop = item.docTop - sy;
-      const rectBottom = rectTop + item.height;
-
-      if (rectTop > vh + 240 && item.progress <= 0.002) continue;
-      if (rectBottom < -180 && item.wasBuilt) continue;
-
-      const targetP = now < item.forceScatterUntil
-        ? 0.04
-        : this.computeTargetProgress(rectTop, item.width, item.height, sy);
-      if (item.forceScatterUntil > 0 && now >= item.forceScatterUntil + 950) {
-        item.forceScatterUntil = 0;
-      }
-
-      const diff = targetP - item.progress;
-      if (Math.abs(diff) > 0.0006) {
-        const rawStep = diff * smoothDamp;
-        const limit = rawStep < 0 ? maxStep * 1.15 : maxStep;
-        const step = Math.abs(rawStep) > limit ? Math.sign(rawStep) * limit : rawStep;
-        item.progress = clamp01(item.progress + step);
-        anyMoving = true;
-      } else if (item.progress !== targetP) {
-        item.progress = targetP;
-      }
-
-      this.applyDomState(item);
-
-      // LIVE PIC GENERATOR ONLY: slow horizontal champagne-gold scanline sweeps top -> bottom while
-      // ungenerated micro-dust pixel grains below drift inward and crystallize into the scanline!
-      if (item.progress > 0.008 && item.progress < 0.994 && rectTop < vh + 180 && rectBottom > -160) {
-        anyMoving = true;
-        const buckets = item.particles;
-        const pGlobal = item.progress;
-        const genP = smoothstep(0.04, 0.992, pGlobal);
-        const rLeft = item.docLeft;
-        const rWidth = item.width;
-        const rHeight = item.height;
-        const genY = rectTop + genP * rHeight;
-        const envIn = smoothstep(0.008, 0.12, pGlobal);
-        const envOut = 1 - smoothstep(0.92, 0.994, pGlobal);
-        const baseAlpha = envIn * envOut * (dark ? 0.92 : 0.78);
-        if (baseAlpha <= 0.01) continue;
-
-        if (genP > 0.005 && genP < 0.994 && genY > -18 && genY < this.h + 18) {
-          // Soft multi-layered warm champagne-gold scan band + crisp 1.5px printing hairline
-          ctx.fillStyle = cols[1];
-          ctx.globalAlpha = baseAlpha * 0.16;
-          ctx.fillRect(rLeft, genY - 2, rWidth, 20);
-          ctx.globalAlpha = baseAlpha * 0.36;
-          ctx.fillRect(rLeft, genY - 1, rWidth, 6);
-          ctx.globalAlpha = baseAlpha * 0.94;
-          ctx.fillRect(rLeft, genY - 0.75, rWidth, 1.5);
-
-          const edgeCount = Math.min(34, Math.max(12, Math.round(rWidth / 22)));
-          ctx.globalAlpha = baseAlpha;
-          ctx.fillStyle = cols[0];
-          for (let e = 0; e < edgeCount; e++) {
-            const ex = rLeft + ((e + 0.5) / edgeCount) * rWidth + Math.sin(tSec * 2.8 + e * 2.1) * 5.0;
-            const ey = genY + Math.cos(tSec * 3.4 + e * 1.9) * 4.2;
-            const esz = 1.6 + (e % 2) * 0.9;
-            ctx.fillRect(ex, ey, esz, esz);
-          }
-        }
-
-        ctx.globalAlpha = baseAlpha;
-        for (let c = 0; c < buckets.length; c++) {
-          const pts = buckets[c];
-          if (!pts.length) continue;
-          ctx.fillStyle = cols[c];
-
-          for (let k = 0; k < pts.length; k++) {
-            const pt = pts[k];
-            if (pt.ny < genP - 0.04) continue; // Already generated cleanly into photo above!
-            const ahead = clamp01((pt.ny - genP) / 0.58);
-            const s = Math.pow(ahead, 1.15) * (0.35 + (1 - pGlobal) * 0.85);
-            const hx = rLeft + pt.nx * rWidth;
-            const hy = rectTop + pt.ny * rHeight;
-            const dist = s * pt.spread * 1.4;
-            const ang = s * pt.curl;
-            const cosA = Math.cos(ang);
-            const sinA = Math.sin(ang);
-            const dx = pt.dirX * cosA - pt.dirY * sinA;
-            const dy = pt.dirX * sinA + pt.dirY * cosA;
-
-            const x = hx + dx * dist;
-            const y = hy + dy * dist + s * 16;
-
-            if (x < -4 || x > this.w + 4 || y < -4 || y > this.h + 4) continue;
-
-            const nearEdge = 1 - clamp01(Math.abs(pt.ny - genP) / 0.14);
-            const sz = pt.sz * (0.95 + s * 0.55 + nearEdge * 0.65);
-            ctx.fillRect(x, y, sz, sz);
-          }
-        }
+      a.y = (a.y + (a.driftY - scrollVelocity * 2.2) * dt + this.h) % this.h;
+      const tw = 0.16 + 0.34 * (0.5 + 0.5 * Math.sin(tSec * a.speed + a.phase));
+      const color = cols[a.colorIdx % cols.length];
+      if (a.star) {
+        drawStar4(ctx, a.x, a.y, a.r * 2.1, color, tw * (dark ? 0.9 : 0.7), tSec * 0.4 + a.phase);
+      } else {
+        drawGlowingDot(ctx, a.x, a.y, a.r * 0.72, color, tw * (dark ? 0.85 : 0.65), dark);
       }
     }
 
-    // 3. Dainty interactive micro-dust sparks (pointer dust, click burst, lamp bulb burst)
+    // 2. Active starlight element-building tasks
+    for (let i = this.tasks.length - 1; i >= 0; i--) {
+      const task = this.tasks[i];
+      const p = Math.min(1, Math.max(0, (now - task.startAt) / task.duration));
+      const rect = task.el.getBoundingClientRect();
+
+      if (rect.width === 0 && rect.height === 0) {
+        this.finishImmediately(task.el);
+        this.tasks.splice(i, 1);
+        continue;
+      }
+
+      if (task.kind === 'h' || task.kind === 't') {
+        const eased = 1 - Math.pow(1 - p, 3);
+        const remPct = Math.max(0, (1 - eased) * 100);
+        task.el.style.setProperty('--burn-r', `${remPct.toFixed(2)}%`);
+
+        const sweepX = rect.left + rect.width * eased;
+        const h = Math.max(18, rect.height);
+        const bandDots = Math.min(26, Math.max(10, Math.round(h / 4)));
+
+        // Glowing colorful ember burn-line sweeping across the text
+        for (let d = 0; d < bandDots; d++) {
+          const frac = (d + 0.5) / bandDots;
+          const jitterX = Math.sin(now * 0.03 + d * 7.1) * 6;
+          const py = rect.top + frac * h;
+          const color = cols[(d + Math.floor(p * 12)) % cols.length];
+          const sz = 1.4 + (d % 3) * 0.7;
+          drawGlowingDot(ctx, sweepX + jitterX, py, sz, color, (1 - p * 0.25) * 0.95, dark);
+        }
+
+        // Lead twinkling 4-point comet star riding the burn-line
+        const starY = rect.top + h * 0.5 + Math.sin(p * Math.PI * 3) * Math.min(12, h * 0.22);
+        drawStar4(ctx, sweepX, starY, task.kind === 'h' ? 11 : 8, task.colorA, 0.98, p * 4.5);
+        drawStar4(ctx, sweepX - 4, starY + 3, task.kind === 'h' ? 6.5 : 5, task.colorB, 0.9, -p * 5.2);
+
+        if (now - task.lastEmit > 22 && p < 0.94) {
+          task.lastEmit = now;
+          for (let s = 0; s < 2; s++) {
+            this.emitSpark(sweepX, rect.top + Math.random() * h, {
+              vx: -25 - Math.random() * 55,
+              vy: (Math.random() - 0.65) * 48,
+              r: 1.5 + Math.random() * 2.2,
+              star: Math.random() < 0.4,
+              life: 0.45 + Math.random() * 0.35
+            });
+          }
+        }
+
+        if (p >= 1) {
+          this.finishImmediately(task.el);
+          this.emitBurst(rect.right - 4, rect.top + h * 0.5, task.kind === 'h' ? 10 : 6);
+          this.tasks.splice(i, 1);
+        }
+      } else {
+        // Box / Card / Image: Phase 1 (flock converges & twin star comets trace perimeter),
+        // Phase 2 (luminous particle scan sweeps top-to-bottom as card materializes!)
+        if (p < 0.52) {
+          const ph = p / 0.52;
+          const ease = 1 - Math.pow(1 - ph, 3);
+
+          // Converging colorful dots & stars landing on perimeter
+          for (let k = 0; k < task.flock.length; k++) {
+            const pt = task.flock[k];
+            const lp = Math.max(0, Math.min(1, (ph - pt.delay) / (1 - pt.delay)));
+            const le = 1 - Math.pow(1 - lp, 3);
+            const target = pointOnRectPerimeter(rect, pt.u);
+            const swirl = Math.sin(lp * Math.PI) * 26;
+            const x = pt.sx + (target.x - pt.sx) * le + Math.cos(pt.u * 18) * swirl;
+            const y = pt.sy + (target.y - pt.sy) * le + Math.sin(pt.u * 18) * swirl;
+            if (pt.star) {
+              drawStar4(ctx, x, y, pt.r * 2.3, pt.color, 0.92, lp * 3.5);
+            } else {
+              drawGlowingDot(ctx, x, y, pt.r, pt.color, 0.9, dark);
+            }
+          }
+
+          // Twin radiant 4-point comet stars tracing opposite halves of the card border
+          const c1 = pointOnRectPerimeter(rect, ease * 0.52);
+          const c2 = pointOnRectPerimeter(rect, 0.5 + ease * 0.52);
+          drawStar4(ctx, c1.x, c1.y, 10.5, task.colorA, 0.98, ph * 6);
+          drawStar4(ctx, c2.x, c2.y, 9.5, task.colorB, 0.96, -ph * 6);
+        } else {
+          if (!task.revealed) {
+            task.revealed = true;
+            task.el.classList.remove('star-staging');
+            task.el.classList.add('star-built');
+            this.builtSet.add(task.el);
+            [
+              [rect.left, rect.top],
+              [rect.right, rect.top],
+              [rect.right, rect.bottom],
+              [rect.left, rect.bottom]
+            ].forEach(([cx, cy]) => this.emitBurst(cx, cy, 4));
+          }
+
+          const ph = (p - 0.52) / 0.48;
+          const ease = 1 - Math.pow(1 - ph, 2);
+          const scanY = rect.top + rect.height * ease;
+          const fade = 1 - ph;
+
+          // Horizontal colorful starlight scan curtain sweeping across the card / image
+          const scanDots = Math.min(34, Math.max(12, Math.round(rect.width / 18)));
+          for (let s = 0; s < scanDots; s++) {
+            const sx = rect.left + ((s + 0.5) / scanDots) * rect.width;
+            const sy = scanY + Math.sin(s * 1.9 + now * 0.02) * 5;
+            const color = cols[(s + Math.floor(ph * 8)) % cols.length];
+            if (s % 5 === 0) {
+              drawStar4(ctx, sx, sy, 6.2 * (0.6 + fade * 0.5), color, fade * 0.95, ph * 4 + s);
+            } else {
+              drawGlowingDot(ctx, sx, sy, 1.8, color, fade * 0.85, dark);
+            }
+          }
+
+          // Release perimeter dots gently outward as fading stardust
+          for (let k = 0; k < task.flock.length; k += 2) {
+            const pt = task.flock[k];
+            const target = pointOnRectPerimeter(rect, pt.u);
+            const drift = ph * 22;
+            const x = target.x + Math.cos(pt.u * Math.PI * 2) * drift;
+            const y = target.y + Math.sin(pt.u * Math.PI * 2) * drift - ph * 12;
+            drawGlowingDot(ctx, x, y, pt.r * 0.85, pt.color, fade * 0.72, dark);
+          }
+        }
+
+        if (p >= 1) {
+          this.finishImmediately(task.el);
+          this.tasks.splice(i, 1);
+        }
+      }
+    }
+
+    // 3. Free-floating colorful stardust sparks & bursts
     for (let i = this.sparks.length - 1; i >= 0; i--) {
-      const spk = this.sparks[i];
-      spk.age += dt;
-      if (spk.age >= spk.life) {
+      const sp = this.sparks[i];
+      sp.age += dt;
+      if (sp.age >= sp.life) {
         this.sparks.splice(i, 1);
         continue;
       }
-      const lp = spk.age / spk.life;
-      spk.vx *= Math.exp(-3.6 * dt);
-      spk.vy = spk.vy * Math.exp(-3.0 * dt) - 12 * dt;
-      spk.x += spk.vx * dt;
-      spk.y += spk.vy * dt;
-      const sz = spk.sz * (1 - lp * 0.35);
-      ctx.globalAlpha = clamp01((1 - lp) * (dark ? 0.8 : 0.65));
-      ctx.fillStyle = cols[spk.colorIdx % cols.length];
-      ctx.fillRect(spk.x, spk.y, sz, sz);
+      const lp = sp.age / sp.life;
+      sp.vx *= Math.exp(-3.4 * dt);
+      sp.vy = sp.vy * Math.exp(-2.8 * dt) - 18 * dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.rot += dt * 3.2;
+      const alpha = (1 - lp) * (1 - lp * 0.35);
+      if (sp.star) {
+        drawStar4(ctx, sp.x, sp.y, sp.r * 2.1 * (1 - lp * 0.35), sp.color, alpha, sp.rot);
+      } else {
+        drawGlowingDot(ctx, sp.x, sp.y, sp.r * (1 - lp * 0.4), sp.color, alpha, dark);
+      }
     }
 
-    ctx.globalAlpha = 1;
-
-    // Auto-sleep when sitting still with no active particle assembly or sparks -> 0% idle CPU/GPU!
-    if (anyMoving || this.sparks.length > 0 || Math.abs(scrollVelocity) > 0.25) {
-      this.idleFrames = 0;
-    } else {
-      this.idleFrames = (this.idleFrames || 0) + 1;
-    }
-    if (this.idleFrames > 18) {
-      this.raf = 0;
-      return;
-    }
+    ctx.globalCompositeOperation = 'source-over';
     this.raf = requestAnimationFrame(this.frame);
   };
 }
@@ -2056,112 +2048,13 @@ const particleStageFixed = document.getElementById('particle-stage-fixed');
 const heroSectionEl = document.getElementById('home');
 const introShutter = document.getElementById('intro-shutter');
 
-let sweepTextRevealsFn = null;
-
 function sweepVisibleReveals() {
   starBuilder?.sweepVisible();
-  sweepTextRevealsFn?.();
 }
 
 function replayHeroMorph() {
   heroSculpture?.replayMorph();
   starBuilder?.rebuildVisible();
-}
-
-function initTextReveals() {
-  const targets = [
-    ...document.querySelectorAll('main .section [data-b="h"]:not([data-scroll-illuminate]), main .section [data-b="t"]:not(.signature-block)')
-  ];
-  if (!targets.length) return;
-
-  if (prefersReducedMotion) {
-    targets.forEach((el) => el.classList.add('text-revealed', 'text-settled'));
-    return;
-  }
-
-  // Assign smooth editorial stagger delays to grouped text siblings
-  targets.forEach((el) => {
-    let delayMs = 0;
-    if (el.classList.contains('project-details')) delayMs = 110;
-    else if (el.classList.contains('project-summary')) delayMs = 210;
-    else if (el.classList.contains('contact-cta')) delayMs = 110;
-    else if (el.classList.contains('contact-note')) delayMs = 210;
-    else if (el.parentElement?.classList.contains('timeline') || el.classList.contains('faq-item')) {
-      const siblings = [...el.parentElement.querySelectorAll(':scope > [data-b="t"]')];
-      const idx = siblings.indexOf(el);
-      if (idx > 0) delayMs = Math.min(idx * 110, 320);
-    }
-    el.style.setProperty('--rev-delay', `${delayMs}ms`);
-  });
-
-  const revealEl = (el) => {
-    if (el.classList.contains('text-revealed')) return;
-    el.classList.add('text-revealed');
-    clearTimeout(el._settleTimer);
-    const delay = parseFloat(el.style.getPropertyValue('--rev-delay')) || 0;
-    el._settleTimer = setTimeout(() => {
-      if (el.classList.contains('text-revealed')) {
-        el.classList.add('text-settled');
-      }
-    }, 1150 + delay);
-  };
-
-  const resetEl = (el) => {
-    clearTimeout(el._settleTimer);
-    el.classList.remove('text-revealed', 'text-settled');
-  };
-
-  const sweep = () => {
-    const curVh = window.innerHeight || 800;
-    for (let i = 0; i < targets.length; i++) {
-      const el = targets[i];
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) continue;
-      if (r.bottom < 0) {
-        if (!el.classList.contains('text-settled')) {
-          el.classList.add('text-revealed', 'text-settled');
-        }
-      } else if (r.top < curVh * 0.96) {
-        revealEl(el);
-      } else if (r.top > curVh * 1.15 && el.classList.contains('text-revealed')) {
-        resetEl(el);
-      }
-    }
-  };
-
-  sweepTextRevealsFn = sweep;
-
-  // Arm the CSS hidden state ONLY now that JS reveal sweeping is guaranteed live
-  document.documentElement.classList.add('text-reveal-ready');
-  sweep();
-
-  if (typeof IntersectionObserver !== 'undefined') {
-    const io = new IntersectionObserver(
-      (entries) => {
-        const curVh = window.innerHeight || 800;
-        entries.forEach((entry) => {
-          const el = entry.target;
-          if (entry.isIntersecting) {
-            revealEl(el);
-          } else if (entry.boundingClientRect.top > curVh * 1.15) {
-            resetEl(el);
-          }
-        });
-      },
-      { threshold: 0.01 }
-    );
-    targets.forEach((el) => io.observe(el));
-  }
-
-  window.addEventListener('load', sweep, { once: true });
-  setTimeout(sweep, 350);
-
-  window.__revealCardTexts = (card) => {
-    card.querySelectorAll('[data-b="h"]:not([data-scroll-illuminate]), [data-b="t"]:not(.signature-block)').forEach((el) => {
-      resetEl(el);
-      requestAnimationFrame(() => revealEl(el));
-    });
-  };
 }
 
 function bootExperience() {
@@ -2174,9 +2067,8 @@ function bootExperience() {
     heroSculpture = new HeroParticleSculpture(heroParticleCanvas, particleStageFixed, heroSectionEl);
   }
   if (starBuilderCanvas) {
-    starBuilder = new ReverseScatterAssembler(starBuilderCanvas);
+    starBuilder = new StarlightBuilder(starBuilderCanvas);
   }
-  initTextReveals();
 
   const morphChip = document.getElementById('hero-morph-chip');
   morphChip?.addEventListener('click', () => heroSculpture?.toggleMorph());
@@ -2813,8 +2705,7 @@ filterButtons.forEach((button) => {
       card.classList.remove('filter-entering');
       if (show) {
         starBuilder?.finishImmediately(card);
-        card.querySelectorAll('[data-b="img"]').forEach((imgEl) => starBuilder?.finishImmediately(imgEl));
-        window.__revealCardTexts?.(card);
+        card.querySelectorAll('[data-b]').forEach((child) => starBuilder?.finishImmediately(child));
         card.classList.add('star-built');
         card.style.animationDelay = `${Math.min(visible * 45, 220)}ms`;
         void card.offsetWidth;
