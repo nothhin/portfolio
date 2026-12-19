@@ -2065,6 +2065,87 @@ function replayHeroMorph() {
   starBuilder?.rebuildVisible();
 }
 
+function initTextReveals() {
+  const targets = [
+    ...document.querySelectorAll('main .section [data-b="h"]:not([data-scroll-illuminate]), main .section [data-b="t"]:not(.signature-block)')
+  ];
+  if (!targets.length) return;
+
+  if (prefersReducedMotion || typeof IntersectionObserver === 'undefined') {
+    targets.forEach((el) => el.classList.add('text-revealed', 'text-settled'));
+    return;
+  }
+
+  // Assign smooth editorial stagger delays to grouped text siblings
+  targets.forEach((el) => {
+    let delayMs = 0;
+    if (el.classList.contains('project-details')) delayMs = 110;
+    else if (el.classList.contains('project-summary')) delayMs = 210;
+    else if (el.classList.contains('contact-cta')) delayMs = 110;
+    else if (el.classList.contains('contact-note')) delayMs = 210;
+    else if (el.parentElement?.classList.contains('timeline') || el.classList.contains('faq-item')) {
+      const siblings = [...el.parentElement.querySelectorAll(':scope > [data-b="t"]')];
+      const idx = siblings.indexOf(el);
+      if (idx > 0) delayMs = Math.min(idx * 110, 320);
+    }
+    el.style.setProperty('--rev-delay', `${delayMs}ms`);
+  });
+
+  const revealEl = (el) => {
+    if (el.classList.contains('text-revealed')) return;
+    el.classList.add('text-revealed');
+    clearTimeout(el._settleTimer);
+    const delay = parseFloat(el.style.getPropertyValue('--rev-delay')) || 0;
+    el._settleTimer = setTimeout(() => {
+      if (el.classList.contains('text-revealed')) {
+        el.classList.add('text-settled');
+      }
+    }, 1160 + delay);
+  };
+
+  const resetEl = (el) => {
+    clearTimeout(el._settleTimer);
+    el.classList.remove('text-revealed', 'text-settled');
+  };
+
+  // Immediately settle anything already above the viewport on load
+  const vh = window.innerHeight;
+  targets.forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    if (r.bottom < 0) {
+      el.classList.add('text-revealed', 'text-settled');
+    } else if (r.top < vh * 0.92) {
+      revealEl(el);
+    }
+  });
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      const curVh = window.innerHeight;
+      entries.forEach((entry) => {
+        const el = entry.target;
+        if (entry.isIntersecting) {
+          revealEl(el);
+        } else if (entry.boundingClientRect.top > curVh + 24) {
+          // Reset only once scrolled completely below viewport so scrolling back down replays cleanly
+          resetEl(el);
+        }
+      });
+    },
+    { threshold: 0.05, rootMargin: '0px 0px -2% 0px' }
+  );
+
+  targets.forEach((el) => io.observe(el));
+
+  window.__revealCardTexts = (card) => {
+    card.querySelectorAll('[data-b="h"]:not([data-scroll-illuminate]), [data-b="t"]:not(.signature-block)').forEach((el) => {
+      resetEl(el);
+      requestAnimationFrame(() => revealEl(el));
+    });
+  };
+}
+
 function bootExperience() {
   const heroTitleEl = document.querySelector('.hero-title');
   if (heroTitleEl && !prefersReducedMotion) {
@@ -2077,6 +2158,7 @@ function bootExperience() {
   if (starBuilderCanvas) {
     starBuilder = new ReverseScatterAssembler(starBuilderCanvas);
   }
+  initTextReveals();
 
   const morphChip = document.getElementById('hero-morph-chip');
   morphChip?.addEventListener('click', () => heroSculpture?.toggleMorph());
@@ -2714,6 +2796,7 @@ filterButtons.forEach((button) => {
       if (show) {
         starBuilder?.finishImmediately(card);
         card.querySelectorAll('[data-b="img"]').forEach((imgEl) => starBuilder?.finishImmediately(imgEl));
+        window.__revealCardTexts?.(card);
         card.classList.add('star-built');
         card.style.animationDelay = `${Math.min(visible * 45, 220)}ms`;
         void card.offsetWidth;

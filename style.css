@@ -550,6 +550,43 @@ html.js .portrait.star-built {
   animation: ember-materialize 0.95s var(--ease) both;
 }
 
+/* Editorial Revealing Text Animations for Section Headings & Copy (zero lag, compositor-only!) */
+html.js main .section [data-b="h"]:not([data-scroll-illuminate]):not(.text-settled),
+html.js main .section [data-b="t"]:not(.signature-block):not(.text-settled) {
+  transition:
+    clip-path 1.08s cubic-bezier(0.22, 1, 0.36, 1) var(--rev-delay, 0ms),
+    transform 1.08s cubic-bezier(0.22, 1, 0.36, 1) var(--rev-delay, 0ms),
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--rev-delay, 0ms);
+  will-change: clip-path, transform, opacity;
+}
+html.js main .section [data-b="h"]:not([data-scroll-illuminate]):not(.text-revealed) {
+  opacity: 0;
+  clip-path: inset(-6px -6px 104% -6px);
+  transform: translate3d(0, 28px, 0);
+}
+html.js main .section header.section-heading[data-b="t"]:not(.text-revealed) {
+  opacity: 0;
+  clip-path: inset(-6px 100% -6px -6px);
+  transform: translate3d(-14px, 0, 0);
+}
+html.js main .section [data-b="t"]:not(.section-heading):not(.signature-block):not(.text-revealed) {
+  opacity: 0;
+  clip-path: inset(-6px -6px 104% -6px);
+  transform: translate3d(0, 22px, 0);
+}
+html.js main .section [data-b="h"].text-revealed:not([data-scroll-illuminate]),
+html.js main .section [data-b="t"].text-revealed:not(.signature-block) {
+  opacity: 1;
+  clip-path: inset(-8px -8px -8px -8px);
+  transform: translate3d(0, 0, 0);
+}
+html.js main .section [data-b="h"].text-settled:not([data-scroll-illuminate]),
+html.js main .section [data-b="t"].text-settled:not(.signature-block) {
+  opacity: 1;
+  clip-path: none;
+  will-change: auto;
+}
+
 /* Focus safety: keyboard users never land on an unrevealed element */
 html.js [data-b]:focus-within,
 html.js [data-b]:focus-visible {
