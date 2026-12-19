@@ -1500,12 +1500,11 @@ class HeroParticleSculpture {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Scroll-Scrubbed Reverse-Scatter Particle Assembly (01 / Work -> Contact)  */
-/*  Exact reverse of the Hero W+ crest scatter: scattered glowing pieces pull */
-/*  inward and assemble every card, heading, image & text block as you scroll */
+/*  Scroll-Scrubbed Fine Micro-Dust Assembly (01 / Work -> Contact)           */
+/*  Crisp 1-2px monochrome + champagne-gold dust grains condensing on scroll  */
 /* -------------------------------------------------------------------------- */
-const STAR_DARK_PALETTE = ['#FFC107', '#18D8FF', '#F6D999', '#D98B27', '#F6F4EE', '#FF9F68', '#7DD3FC'];
-const STAR_LIGHT_PALETTE = ['#B45309', '#0369A1', '#D97706', '#78350F', '#0284C7', '#EA580C', '#18181B'];
+const STAR_DARK_PALETTE = ['#f4f4f6', '#c9a86a', '#e7d6b8', '#8a8a96'];
+const STAR_LIGHT_PALETTE = ['#18181b', '#9a7332', '#52525b', '#a1a1aa'];
 
 function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -1516,49 +1515,22 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function createGlowSprites(colors, isDark) {
-  const size = 16;
-  const half = size / 2;
-  return colors.map((hex) => {
-    const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
-    const g = c.getContext('2d');
-    const [r, gr, b] = hexToRgb01(hex).map((v) => Math.round(v * 255));
-    const grad = g.createRadialGradient(half, half, 0, half, half, half);
-    if (isDark) {
-      grad.addColorStop(0, `rgba(${r},${gr},${b},1)`);
-      grad.addColorStop(0.28, `rgba(${r},${gr},${b},0.85)`);
-      grad.addColorStop(0.58, `rgba(${r},${gr},${b},0.22)`);
-      grad.addColorStop(1, `rgba(${r},${gr},${b},0)`);
-    } else {
-      grad.addColorStop(0, `rgba(${r},${gr},${b},0.96)`);
-      grad.addColorStop(0.42, `rgba(${r},${gr},${b},0.72)`);
-      grad.addColorStop(0.75, `rgba(${r},${gr},${b},0.12)`);
-      grad.addColorStop(1, `rgba(${r},${gr},${b},0)`);
-    }
-    g.fillStyle = grad;
-    g.fillRect(0, 0, size, size);
-    return c;
-  });
-}
-
 function buildElementParticleCloud(el, seed) {
   const rand = createMulberry32(seed);
   const kind = el.getAttribute('data-b') || 'box';
   const isImg = kind === 'img';
   const isText = kind === 'h' || kind === 't';
-  const isCard = el.classList.contains('now-card') || el.classList.contains('principles') || el.classList.contains('booking-form');
+  const isCard = el.classList.contains('project-card') || el.classList.contains('now-card') || el.classList.contains('principles') || el.classList.contains('booking-form') || el.classList.contains('booking-block');
   const isMobile = window.innerWidth < 700;
   const count = isImg
-    ? (isMobile ? 68 : 128)
+    ? (isMobile ? 120 : 240)
     : isCard
-      ? (isMobile ? 58 : 104)
+      ? (isMobile ? 100 : 190)
       : kind === 'h'
-        ? (isMobile ? 46 : 78)
-        : (isMobile ? 40 : 66);
+        ? (isMobile ? 76 : 140)
+        : (isMobile ? 64 : 115);
 
-  const pts = [];
+  const buckets = [[], [], [], []];
   const lineBands = kind === 'h' ? 2 : 3;
 
   for (let i = 0; i < count; i++) {
@@ -1566,36 +1538,36 @@ function buildElementParticleCloud(el, seed) {
     let ny;
 
     if (isImg) {
-      // Pics: 45% crisp rectangular frame border + 55% photographic interior mosaic grid
-      if (i < count * 0.45) {
+      // Images: 62% hairline frame perimeter + 38% fine interior dust grid
+      if (i < count * 0.62) {
         const side = Math.floor(rand() * 4);
         const t = rand();
-        const jitter = (rand() - 0.5) * 0.03;
+        const jitter = (rand() - 0.5) * 0.018;
         if (side === 0) { nx = t; ny = clamp01(jitter); }
         else if (side === 1) { nx = clamp01(1 + jitter); ny = t; }
         else if (side === 2) { nx = t; ny = clamp01(1 + jitter); }
         else { nx = clamp01(jitter); ny = t; }
       } else {
-        const gridIdx = i - Math.floor(count * 0.45);
-        const cols = isMobile ? 7 : 10;
-        const rows = Math.max(4, Math.ceil((count * 0.55) / cols));
-        const gx = (gridIdx % cols) + 0.15 + rand() * 0.7;
-        const gy = (Math.floor(gridIdx / cols) % rows) + 0.15 + rand() * 0.7;
+        const gridIdx = i - Math.floor(count * 0.62);
+        const cols = isMobile ? 9 : 14;
+        const rows = Math.max(4, Math.ceil((count * 0.38) / cols));
+        const gx = (gridIdx % cols) + 0.2 + rand() * 0.6;
+        const gy = (Math.floor(gridIdx / cols) % rows) + 0.2 + rand() * 0.6;
         nx = clamp01(gx / cols);
         ny = clamp01(gy / rows);
       }
     } else if (isText) {
-      // Text & headings: particles cluster along crisp horizontal typographic text lines!
+      // Text & headings: fine micro-dust along crisp horizontal typographic baselines
       const band = i % lineBands;
       const bandCenter = (band + 0.5) / lineBands;
-      nx = 0.02 + rand() * 0.94;
-      ny = clamp01(bandCenter + (rand() - 0.5) * (0.38 / lineBands));
+      nx = 0.01 + rand() * 0.96;
+      ny = clamp01(bandCenter + (rand() - 0.5) * (0.30 / lineBands));
     } else {
-      // Boxes / cards / forms: 55% perimeter + 45% interior
-      if (i < count * 0.55) {
+      // Boxes / cards / filters: 68% crisp perimeter + 32% subtle interior grains
+      if (i < count * 0.68) {
         const side = Math.floor(rand() * 4);
         const t = rand();
-        const jitter = (rand() - 0.5) * 0.035;
+        const jitter = (rand() - 0.5) * 0.022;
         if (side === 0) { nx = t; ny = clamp01(jitter); }
         else if (side === 1) { nx = clamp01(1 + jitter); ny = t; }
         else if (side === 2) { nx = t; ny = clamp01(1 + jitter); }
@@ -1606,72 +1578,33 @@ function buildElementParticleCloud(el, seed) {
       }
     }
 
-    // Outward 3D radial direction from element center (exact inverse of Hero scatter)
-    let dx = (nx - 0.5) * (isText ? 1.4 : 1.85) + (rand() - 0.5) * 1.1;
-    let dy = (ny - 0.5) * (isText ? 2.1 : 1.85) + (rand() - 0.5) * 1.1;
+    // Disciplined outward vector from element center (tight architectural pull-in, zero messy confetti)
+    let dx = (nx - 0.5) * 1.9 + (rand() - 0.5) * 0.85;
+    let dy = (ny - 0.5) * 1.9 + (rand() - 0.5) * 0.85;
     const len = Math.hypot(dx, dy) || 1;
     dx /= len;
     dy /= len;
 
-    // Color bias: warm gold/amber majority with glowing electric-cyan & ivory focal sparks
+    // Editorial monochrome + champagne-gold balance
     const roll = rand();
     let colorIdx = 0;
-    if (roll < 0.34) colorIdx = 0;
-    else if (roll < 0.56) colorIdx = 1;
-    else if (roll < 0.72) colorIdx = 2;
-    else if (roll < 0.84) colorIdx = 3;
-    else if (roll < 0.93) colorIdx = 4;
-    else colorIdx = roll < 0.97 ? 5 : 6;
+    if (roll < 0.46) colorIdx = 0;      // monochrome ink / white
+    else if (roll < 0.80) colorIdx = 1; // champagne gold
+    else if (roll < 0.92) colorIdx = 2; // warm ivory-gold / charcoal
+    else colorIdx = 3;                  // subtle silver
 
-    pts.push({
+    buckets[colorIdx].push({
       nx,
       ny,
       dirX: dx,
       dirY: dy,
-      spread: (isImg ? 125 : isText ? 72 : 105) + rand() * (isImg ? 235 : isText ? 155 : 210),
-      curl: (rand() - 0.5) * (isText ? 0.95 : 1.35),
-      r: (isText ? 2.2 : 2.6) + rand() * (isText ? 3.0 : 3.8),
-      colorIdx,
-      phase: rand() * Math.PI * 2,
-      stagger: rand() * 0.24
+      spread: (isImg ? 32 : isText ? 18 : 26) + rand() * (isImg ? 68 : isText ? 40 : 58),
+      curl: (rand() - 0.5) * 0.65,
+      sz: 1.0 + rand() * 0.95, // strictly crisp 1.0px - 1.95px micro-dust
+      stagger: rand() * 0.20
     });
   }
-  return pts;
-}
-
-function tintImageParticlesFromImg(item) {
-  const img = item.el.querySelector('img');
-  if (!img || !img.complete || !img.naturalWidth) return;
-  const src = img.getAttribute('src') || '';
-  if (/^https?:\/\//i.test(src)) return; // Skip cross-origin images cleanly without CORS taint
-  try {
-    const sw = 18;
-    const sh = 12;
-    const off = document.createElement('canvas');
-    off.width = sw;
-    off.height = sh;
-    const g = off.getContext('2d', { willReadFrequently: true });
-    if (!g) return;
-    g.drawImage(img, 0, 0, sw, sh);
-    const data = g.getImageData(0, 0, sw, sh).data;
-    const pts = item.particles;
-    // Map each interior pixel's luminance/hue onto the closest glowing theme sprite index
-    for (let i = Math.floor(pts.length * 0.45); i < pts.length; i++) {
-      const pt = pts[i];
-      const px = Math.min(sw - 1, Math.floor(pt.nx * sw));
-      const py = Math.min(sh - 1, Math.floor(pt.ny * sh));
-      const o = (py * sw + px) * 4;
-      const r = data[o];
-      const gr = data[o + 1];
-      const b = data[o + 2];
-      if (b > r + 18) pt.colorIdx = b > 170 ? 1 : 6;      // cool blues -> electric cyan / sky
-      else if (r > b + 28) pt.colorIdx = gr > 140 ? 0 : 5; // warm tones -> gold / coral-amber
-      else if ((r + gr + b) / 3 > 195) pt.colorIdx = 4;    // bright UI highlights -> ivory
-      else pt.colorIdx = 2;                                 // neutral midtones -> soft champagne
-    }
-  } catch {
-    // Fallback cleanly to default palette
-  }
+  return buckets;
 }
 
 class ReverseScatterAssembler {
@@ -1680,17 +1613,13 @@ class ReverseScatterAssembler {
     this.ctx = canvas.getContext('2d');
     this.w = window.innerWidth;
     this.h = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.items = [];
     this.sparks = [];
     this.ambient = [];
     this.raf = 0;
     this.lastTime = 0;
     this.lastTrailAt = 0;
-    this.replayPulse = 0;
-
-    this.darkSprites = createGlowSprites(STAR_DARK_PALETTE, true);
-    this.lightSprites = createGlowSprites(STAR_LIGHT_PALETTE, false);
 
     this.resize();
     this.seedAmbientStars();
@@ -1705,17 +1634,16 @@ class ReverseScatterAssembler {
     return root.dataset.theme === 'dark';
   }
 
-  sprites() {
-    return this.isDark() ? this.darkSprites : this.lightSprites;
+  palette() {
+    return this.isDark() ? STAR_DARK_PALETTE : STAR_LIGHT_PALETTE;
   }
 
   resize() {
     this.w = window.innerWidth;
     this.h = window.innerHeight;
-    // Soft radial bokeh glow sprites look identical at 1x DPR while cutting canvas fill cost by 75%!
-    this.dpr = 1;
-    this.canvas.width = this.w;
-    this.canvas.height = this.h;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
     this.cacheLayout();
   }
 
@@ -1734,16 +1662,16 @@ class ReverseScatterAssembler {
 
   seedAmbientStars() {
     this.ambient = [];
-    const count = this.w < 700 ? 18 : 34;
+    const count = this.w < 700 ? 14 : 24;
     for (let i = 0; i < count; i++) {
       this.ambient.push({
         x: Math.random() * this.w,
         y: Math.random() * this.h,
-        r: 2.2 + Math.random() * 3.2,
+        sz: 1.0 + Math.random() * 0.7,
         phase: Math.random() * Math.PI * 2,
-        speed: 0.7 + Math.random() * 1.4,
-        driftX: (Math.random() - 0.5) * 9,
-        driftY: -4 - Math.random() * 8,
+        speed: 0.6 + Math.random() * 1.1,
+        driftX: (Math.random() - 0.5) * 6,
+        driftY: -3 - Math.random() * 6,
         colorIdx: Math.floor(Math.random() * STAR_DARK_PALETTE.length)
       });
     }
@@ -1753,49 +1681,49 @@ class ReverseScatterAssembler {
     if (isFinePointer) {
       window.addEventListener('pointermove', (e) => {
         const now = performance.now();
-        if (now - this.lastTrailAt < 38) return;
+        if (now - this.lastTrailAt < 52) return;
         this.lastTrailAt = now;
-        this.emitSpark(e.clientX + (Math.random() - 0.5) * 6, e.clientY + (Math.random() - 0.5) * 6, {
-          vx: (Math.random() - 0.5) * 26,
-          vy: -14 - Math.random() * 24,
-          r: 2.8 + Math.random() * 3.4,
-          life: 0.5 + Math.random() * 0.3
+        this.emitSpark(e.clientX + (Math.random() - 0.5) * 5, e.clientY + (Math.random() - 0.5) * 5, {
+          vx: (Math.random() - 0.5) * 18,
+          vy: -10 - Math.random() * 16,
+          sz: 1.2 + Math.random() * 0.7,
+          life: 0.42 + Math.random() * 0.25
         });
       }, { passive: true });
     }
 
     window.addEventListener('click', (e) => {
       if (e.target instanceof Element && e.target.closest('input, textarea, select, button, a')) return;
-      this.emitBurst(e.clientX, e.clientY, 14);
+      this.emitBurst(e.clientX, e.clientY, 12);
     }, { passive: true });
   }
 
   emitSpark(x, y, opts = {}) {
-    if (prefersReducedMotion || this.sparks.length > 360) return;
+    if (prefersReducedMotion || this.sparks.length > 220) return;
     this.sparks.push({
       x,
       y,
-      vx: opts.vx ?? (Math.random() - 0.5) * 90,
-      vy: opts.vy ?? (Math.random() - 0.5) * 90 - 18,
-      r: opts.r ?? (3.2 + Math.random() * 4.0),
+      vx: opts.vx ?? (Math.random() - 0.5) * 70,
+      vy: opts.vy ?? (Math.random() - 0.5) * 70 - 14,
+      sz: opts.sz ?? (1.2 + Math.random() * 0.9),
       colorIdx: opts.colorIdx ?? Math.floor(Math.random() * STAR_DARK_PALETTE.length),
-      life: opts.life ?? (0.55 + Math.random() * 0.45),
+      life: opts.life ?? (0.45 + Math.random() * 0.35),
       age: 0
     });
     this.ensureLoop();
   }
 
-  emitBurst(x, y, count = 18) {
+  emitBurst(x, y, count = 16) {
     if (prefersReducedMotion) return;
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-      const spd = 50 + Math.random() * 145;
+      const spd = 38 + Math.random() * 105;
       this.emitSpark(x, y, {
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 12,
-        r: 3.4 + Math.random() * 4.2,
+        vy: Math.sin(ang) * spd - 10,
+        sz: 1.3 + Math.random() * 0.9,
         colorIdx: i % STAR_DARK_PALETTE.length,
-        life: 0.55 + Math.random() * 0.4
+        life: 0.45 + Math.random() * 0.32
       });
     }
   }
@@ -1819,8 +1747,10 @@ class ReverseScatterAssembler {
     this.maxScroll = Math.max(0, document.documentElement.scrollHeight - this.h);
     this.items = sectionEls.map((el, idx) => {
       const r = el.getBoundingClientRect();
+      const kind = el.getAttribute('data-b') || 'box';
       const item = {
         el,
+        kind,
         docTop: r.top + sy,
         docLeft: r.left,
         width: r.width,
@@ -1834,11 +1764,6 @@ class ReverseScatterAssembler {
       item.progress = this.computeTargetProgress(r.top, r.width, r.height, sy);
       item.wasBuilt = item.progress >= 0.96;
       this.applyDomState(item);
-      if (el.getAttribute('data-b') === 'img') {
-        const img = el.querySelector('img');
-        if (img?.complete) tintImageParticlesFromImg(item);
-        else img?.addEventListener('load', () => tintImageParticlesFromImg(item), { once: true });
-      }
       return item;
     });
 
@@ -1885,6 +1810,8 @@ class ReverseScatterAssembler {
         item.el.style.removeProperty('--rev-op');
         item.el.style.removeProperty('--rev-scale');
         item.el.style.removeProperty('--rev-y');
+        item.el.style.removeProperty('--gen-b');
+        item.el.style.removeProperty('--gen-r');
       }
       return;
     }
@@ -1896,11 +1823,29 @@ class ReverseScatterAssembler {
 
     if (!item.wasBuilt && Math.abs(p - item.lastDomP) > 0.004) {
       item.lastDomP = p;
-      const domOp = smoothstep(0.42, 0.92, p);
-      const inv = 1 - domOp;
-      item.el.style.setProperty('--rev-op', domOp.toFixed(3));
-      item.el.style.setProperty('--rev-scale', (1 + inv * 0.032).toFixed(4));
-      item.el.style.setProperty('--rev-y', `${(inv * 24).toFixed(1)}px`);
+      if (item.kind === 'img') {
+        const genP = smoothstep(0.14, 0.94, p);
+        const op = smoothstep(0.06, 0.24, p);
+        const inv = 1 - genP;
+        item.el.style.setProperty('--gen-b', `${((1 - genP) * 100).toFixed(2)}%`);
+        item.el.style.setProperty('--rev-op', op.toFixed(3));
+        item.el.style.setProperty('--rev-scale', (1 + inv * 0.02).toFixed(4));
+        item.el.style.setProperty('--rev-y', `${(inv * 12).toFixed(1)}px`);
+      } else if (item.kind === 'h' || item.kind === 't') {
+        const genP = smoothstep(0.14, 0.94, p);
+        const op = smoothstep(0.06, 0.24, p);
+        const inv = 1 - genP;
+        item.el.style.setProperty('--gen-r', `${((1 - genP) * 100).toFixed(2)}%`);
+        item.el.style.setProperty('--rev-op', op.toFixed(3));
+        item.el.style.setProperty('--rev-scale', '1');
+        item.el.style.setProperty('--rev-y', `${(inv * 10).toFixed(1)}px`);
+      } else {
+        const domOp = smoothstep(0.32, 0.88, p);
+        const inv = 1 - domOp;
+        item.el.style.setProperty('--rev-op', domOp.toFixed(3));
+        item.el.style.setProperty('--rev-scale', (1 + inv * 0.018).toFixed(4));
+        item.el.style.setProperty('--rev-y', `${(inv * 16).toFixed(1)}px`);
+      }
     }
   }
 
@@ -1915,6 +1860,8 @@ class ReverseScatterAssembler {
     el.style.removeProperty('--rev-op');
     el.style.removeProperty('--rev-scale');
     el.style.removeProperty('--rev-y');
+    el.style.removeProperty('--gen-b');
+    el.style.removeProperty('--gen-r');
   }
 
   sweepVisible() {
@@ -1957,25 +1904,24 @@ class ReverseScatterAssembler {
 
     const ctx = this.ctx;
     const dark = this.isDark();
-    const sprites = this.sprites();
+    const cols = this.palette();
     const tSec = now * 0.001;
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
-    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
 
-    // 1. Subtle ambient drifting stardust across the viewport
+    // 1. Ultra-faint 1px architectural ambient dust specks
     for (let i = 0; i < this.ambient.length; i++) {
       const a = this.ambient[i];
       a.x = (a.x + a.driftX * dt + this.w) % this.w;
-      a.y = (a.y + (a.driftY - scrollVelocity * 2.0) * dt + this.h) % this.h;
-      const tw = 0.14 + 0.30 * (0.5 + 0.5 * Math.sin(tSec * a.speed + a.phase));
-      ctx.globalAlpha = tw * (dark ? 0.85 : 0.6);
-      const sp = sprites[a.colorIdx % sprites.length];
-      ctx.drawImage(sp, a.x - a.r, a.y - a.r, a.r * 2, a.r * 2);
+      a.y = (a.y + (a.driftY - scrollVelocity * 1.4) * dt + this.h) % this.h;
+      const tw = 0.08 + 0.16 * (0.5 + 0.5 * Math.sin(tSec * a.speed + a.phase));
+      ctx.globalAlpha = tw;
+      ctx.fillStyle = cols[a.colorIdx % cols.length];
+      ctx.fillRect(a.x, a.y, a.sz, a.sz);
     }
 
-    // 2. Scroll-Scrubbed Reverse-Scatter Particle Assembly (ZERO getBoundingClientRect per frame!)
+    // 2. Scroll-Scrubbed 1-2px Monochrome & Champagne-Gold Micro-Dust Assembly
     const damp = 1 - Math.exp(-16.0 * Math.max(dt, 0.016));
     const vh = this.h;
     const sy = window.scrollY;
@@ -1987,14 +1933,12 @@ class ReverseScatterAssembler {
       const rectTop = item.docTop - sy;
       const rectBottom = rectTop + item.height;
 
-      // Fast cull elements far outside viewport + scatter margin
-      if (rectTop > vh + 420 && item.progress <= 0.002) continue;
-      if (rectBottom < -300 && item.wasBuilt) continue;
+      if (rectTop > vh + 240 && item.progress <= 0.002) continue;
+      if (rectBottom < -180 && item.wasBuilt) continue;
 
       const targetP = now < item.forceScatterUntil
         ? 0.04
         : this.computeTargetProgress(rectTop, item.width, item.height, sy);
-      // Track scroll 1:1 with zero rubbery lag (Lenis already smooths scrollY!); only ease during explicit replay!
       if (item.forceScatterUntil > 0 && now < item.forceScatterUntil + 750) {
         item.progress += (targetP - item.progress) * damp;
         if (Math.abs(targetP - item.progress) < 0.004) {
@@ -2009,48 +1953,145 @@ class ReverseScatterAssembler {
 
       this.applyDomState(item);
 
-      // Draw glowing converging particles whenever element is in the active scatter->assemble transition!
-      if (item.progress > 0.015 && item.progress < 0.985 && rectTop < vh + 320 && rectBottom > -260) {
+      // Draw live scroll-scrubbed pic & text particle generation (batched fillRect -> <1ms/frame!)
+      if (item.progress > 0.02 && item.progress < 0.96 && rectTop < vh + 180 && rectBottom > -160) {
         anyMoving = true;
-        const pts = item.particles;
+        const buckets = item.particles;
         const pGlobal = item.progress;
-        const envIn = smoothstep(0.015, 0.24, pGlobal);
-        const envOut = 1 - smoothstep(0.76, 0.985, pGlobal);
-        const baseAlpha = envIn * envOut * (dark ? 0.96 : 0.88);
-        if (baseAlpha <= 0.01) continue;
-
         const rLeft = item.docLeft;
         const rWidth = item.width;
         const rHeight = item.height;
-        ctx.globalAlpha = baseAlpha;
 
-        for (let k = 0; k < pts.length; k++) {
-          const pt = pts[k];
-          const lp = clamp01((pGlobal - pt.stagger * 0.65) / (1 - pt.stagger * 0.65));
-          const s = Math.pow(1 - lp, 1.55);
+        if (item.kind === 'img') {
+          // LIVE PIC GENERATOR: horizontal glowing scanline sweeps top -> bottom while
+          // ungenerated micro-dust pixels below pull inward and snap straight into the scanline!
+          const genP = smoothstep(0.14, 0.94, pGlobal);
+          const genY = rectTop + genP * rHeight;
+          const envIn = smoothstep(0.02, 0.16, pGlobal);
+          const envOut = 1 - smoothstep(0.84, 0.96, pGlobal);
+          const baseAlpha = envIn * envOut * (dark ? 0.86 : 0.72);
+          if (baseAlpha <= 0.01) continue;
 
-          const hx = rLeft + pt.nx * rWidth;
-          const hy = rectTop + pt.ny * rHeight;
-          const dist = s * pt.spread;
-          const ang = s * pt.curl;
-          const cosA = Math.cos(ang);
-          const sinA = Math.sin(ang);
-          const dx = pt.dirX * cosA - pt.dirY * sinA;
-          const dy = pt.dirX * sinA + pt.dirY * cosA;
+          if (genP > 0.01 && genP < 0.99 && genY > -8 && genY < this.h + 8) {
+            // Razor-fine luminous champagne-gold & ivory printing scanline
+            ctx.globalAlpha = baseAlpha * 0.85;
+            ctx.fillStyle = cols[1];
+            ctx.fillRect(rLeft, genY - 0.75, rWidth, 1.5);
 
-          const x = hx + dx * dist;
-          const y = hy + dy * dist + s * 28;
+            // Sizzling micro-sparks dancing along the active generation edge
+            const edgeCount = Math.min(26, Math.max(10, Math.round(rWidth / 28)));
+            ctx.globalAlpha = baseAlpha;
+            ctx.fillStyle = cols[0];
+            for (let e = 0; e < edgeCount; e++) {
+              const ex = rLeft + ((e + 0.5) / edgeCount) * rWidth + Math.sin(tSec * 7 + e * 2.1) * 4;
+              const ey = genY + Math.cos(tSec * 9 + e * 1.9) * 3.5;
+              const esz = 1.6 + (e % 2) * 0.9;
+              ctx.fillRect(ex, ey, esz, esz);
+            }
+          }
 
-          if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue;
+          ctx.globalAlpha = baseAlpha;
+          for (let c = 0; c < buckets.length; c++) {
+            const pts = buckets[c];
+            if (!pts.length) continue;
+            ctx.fillStyle = cols[c];
+            for (let k = 0; k < pts.length; k++) {
+              const pt = pts[k];
+              if (pt.ny < genP - 0.04) continue; // Already printed cleanly into the photo above!
+              const ahead = clamp01((pt.ny - genP) / 0.58);
+              const s = Math.pow(ahead, 1.15) * (0.35 + (1 - pGlobal) * 0.85);
+              const hx = rLeft + pt.nx * rWidth;
+              const hy = rectTop + pt.ny * rHeight;
+              const dist = s * pt.spread * 1.35;
+              const ang = s * pt.curl;
+              const cosA = Math.cos(ang);
+              const sinA = Math.sin(ang);
+              const dx = pt.dirX * cosA - pt.dirY * sinA;
+              const dy = pt.dirX * sinA + pt.dirY * cosA;
+              const x = hx + dx * dist;
+              const y = hy + dy * dist + s * 16;
+              if (x < -4 || x > this.w + 4 || y < -4 || y > this.h + 4) continue;
+              const nearEdge = 1 - clamp01(Math.abs(pt.ny - genP) / 0.14);
+              const sz = pt.sz * (0.95 + s * 0.55 + nearEdge * 0.65);
+              ctx.fillRect(x, y, sz, sz);
+            }
+          }
+        } else if (item.kind === 'h' || item.kind === 't') {
+          // LIVE TEXT GENERATOR: crisp left-to-right micro-dust printing edge
+          const genP = smoothstep(0.14, 0.94, pGlobal);
+          const genX = rLeft + genP * rWidth;
+          const envIn = smoothstep(0.02, 0.16, pGlobal);
+          const envOut = 1 - smoothstep(0.84, 0.96, pGlobal);
+          const baseAlpha = envIn * envOut * (dark ? 0.82 : 0.66);
+          if (baseAlpha <= 0.01) continue;
 
-          const r = pt.r * (0.9 + s * 1.35);
-          const sp = sprites[pt.colorIdx % sprites.length];
-          ctx.drawImage(sp, x - r, y - r, r * 2, r * 2);
+          if (genP > 0.02 && genP < 0.98 && genX > -8 && genX < this.w + 8) {
+            const edgeDots = Math.min(10, Math.max(4, Math.round(rHeight / 9)));
+            ctx.globalAlpha = baseAlpha;
+            ctx.fillStyle = cols[1];
+            for (let e = 0; e < edgeDots; e++) {
+              const ex = genX + Math.sin(tSec * 9 + e * 2.3) * 2.5;
+              const ey = rectTop + ((e + 0.5) / edgeDots) * rHeight;
+              ctx.fillRect(ex, ey, 2.0, 2.0);
+            }
+          }
+
+          ctx.globalAlpha = baseAlpha;
+          for (let c = 0; c < buckets.length; c++) {
+            const pts = buckets[c];
+            if (!pts.length) continue;
+            ctx.fillStyle = cols[c];
+            for (let k = 0; k < pts.length; k++) {
+              const pt = pts[k];
+              if (pt.nx < genP - 0.05) continue;
+              const ahead = clamp01((pt.nx - genP) / 0.55);
+              const s = Math.pow(ahead, 1.2) * (0.3 + (1 - pGlobal) * 0.85);
+              const hx = rLeft + pt.nx * rWidth;
+              const hy = rectTop + pt.ny * rHeight;
+              const dist = s * pt.spread * 1.2;
+              const x = hx + pt.dirX * dist;
+              const y = hy + pt.dirY * dist + s * 10;
+              if (x < -4 || x > this.w + 4 || y < -4 || y > this.h + 4) continue;
+              const sz = pt.sz * (0.9 + s * 0.45);
+              ctx.fillRect(x, y, sz, sz);
+            }
+          }
+        } else {
+          // BOXES / FORMS: radial micro-dust condensation
+          const envIn = smoothstep(0.02, 0.22, pGlobal);
+          const envOut = 1 - smoothstep(0.64, 0.92, pGlobal);
+          const baseAlpha = envIn * envOut * (dark ? 0.78 : 0.62);
+          if (baseAlpha <= 0.01) continue;
+
+          ctx.globalAlpha = baseAlpha;
+          for (let c = 0; c < buckets.length; c++) {
+            const pts = buckets[c];
+            if (!pts.length) continue;
+            ctx.fillStyle = cols[c];
+            for (let k = 0; k < pts.length; k++) {
+              const pt = pts[k];
+              const lp = clamp01((pGlobal - pt.stagger * 0.55) / (1 - pt.stagger * 0.55));
+              const s = Math.pow(1 - lp, 1.5);
+              const hx = rLeft + pt.nx * rWidth;
+              const hy = rectTop + pt.ny * rHeight;
+              const dist = s * pt.spread;
+              const ang = s * pt.curl;
+              const cosA = Math.cos(ang);
+              const sinA = Math.sin(ang);
+              const dx = pt.dirX * cosA - pt.dirY * sinA;
+              const dy = pt.dirX * sinA + pt.dirY * cosA;
+              const x = hx + dx * dist;
+              const y = hy + dy * dist + s * 14;
+              if (x < -4 || x > this.w + 4 || y < -4 || y > this.h + 4) continue;
+              const sz = pt.sz * (0.9 + s * 0.45);
+              ctx.fillRect(x, y, sz, sz);
+            }
+          }
         }
       }
     }
 
-    // 3. Free-floating interactive sparks (pointer dust, click burst, lamp bulb burst)
+    // 3. Dainty interactive micro-dust sparks (pointer dust, click burst, lamp bulb burst)
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const spk = this.sparks[i];
       spk.age += dt;
@@ -2059,18 +2100,17 @@ class ReverseScatterAssembler {
         continue;
       }
       const lp = spk.age / spk.life;
-      spk.vx *= Math.exp(-3.4 * dt);
-      spk.vy = spk.vy * Math.exp(-2.8 * dt) - 16 * dt;
+      spk.vx *= Math.exp(-3.6 * dt);
+      spk.vy = spk.vy * Math.exp(-3.0 * dt) - 12 * dt;
       spk.x += spk.vx * dt;
       spk.y += spk.vy * dt;
-      const r = spk.r * (1 - lp * 0.45);
-      ctx.globalAlpha = clamp01((1 - lp) * (1 - lp * 0.3));
-      const sprite = sprites[spk.colorIdx % sprites.length];
-      ctx.drawImage(sprite, spk.x - r, spk.y - r, r * 2, r * 2);
+      const sz = spk.sz * (1 - lp * 0.35);
+      ctx.globalAlpha = clamp01((1 - lp) * (dark ? 0.8 : 0.65));
+      ctx.fillStyle = cols[spk.colorIdx % cols.length];
+      ctx.fillRect(spk.x, spk.y, sz, sz);
     }
 
     ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
 
     // Auto-sleep when sitting still with no active particle assembly or sparks -> 0% idle CPU/GPU!
     if (anyMoving || this.sparks.length > 0 || Math.abs(scrollVelocity) > 0.25) {
