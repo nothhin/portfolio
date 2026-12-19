@@ -1190,9 +1190,9 @@ class HeroParticleSculpture {
     }
     const y = window.scrollY;
     const heroH = Math.max(360, this.heroEl.offsetHeight);
-    // Hero scroll handoff: peaks radially outward as you leave Hero, then reassembles cleanly for Work!
-    const p = Math.max(0, Math.min(1, y / (heroH * 0.95)));
-    this.scatterTarget = p < 1 ? Math.sin(p * Math.PI) * 0.78 : 0;
+    // Hero breaks down outward into scattered pieces as you scroll down (0 -> 1);
+    // starting at 01 / Selected Work, ReverseScatterAssembler runs the exact inverse!
+    this.scatterTarget = Math.max(0, Math.min(1, y / (heroH * 0.88)));
     this.scrollDrift = y * 0.0045;
   }
 
@@ -1220,15 +1220,6 @@ class HeroParticleSculpture {
   setSection(sectionId) {
     if (!sectionId || this.activeSectionId === sectionId) return;
     this.activeSectionId = sectionId;
-    const targetFormation = sectionId === 'home'
-      ? this.heroPreferredKey
-      : (SECTION_FORMATION_MAP[sectionId] || 'studio');
-
-    if (targetFormation !== this.toKey) {
-      this.morphToFormation(targetFormation, sectionId === 'contact' ? 2200 : 1900, 0);
-    } else if (sectionId === 'contact') {
-      this.triggerFlash(0.85);
-    }
   }
 
   startInitialMorph(delayMs = 640) {
@@ -1290,57 +1281,27 @@ class HeroParticleSculpture {
   }
 
   computeTargetLayout(worldW, worldH, isDesktop) {
-    // When at top of page (Hero), anchor pixel-exact inside .hero's layout!
-    if (this.activeSectionId === 'home' && window.scrollY < Math.max(220, this.heroEl.offsetHeight * 0.45)) {
-      const stageRect = this.stageEl.getBoundingClientRect();
-      const heroRect = this.heroEl.getBoundingClientRect();
-      const heroCenterX = heroRect.left + heroRect.width * (isDesktop ? 0.74 : 0.5);
-      const heroCenterY = isDesktop
-        ? heroRect.top + heroRect.height * 0.43
-        : heroRect.top + 162;
+    const stageRect = this.stageEl.getBoundingClientRect();
+    const heroRect = this.heroEl.getBoundingClientRect();
+    const heroCenterX = heroRect.left + heroRect.width * (isDesktop ? 0.74 : 0.5);
+    const heroCenterY = isDesktop
+      ? heroRect.top + heroRect.height * 0.43
+      : heroRect.top + 162;
 
-      const ndcX = ((heroCenterX - stageRect.left) / Math.max(1, stageRect.width)) * 2 - 1;
-      const ndcY = -(((heroCenterY - stageRect.top) / Math.max(1, stageRect.height)) * 2 - 1);
+    const ndcX = ((heroCenterX - stageRect.left) / Math.max(1, stageRect.width)) * 2 - 1;
+    const ndcY = -(((heroCenterY - stageRect.top) / Math.max(1, stageRect.height)) * 2 - 1);
 
-      const scale = isDesktop
-        ? Math.min(1.12, (0.58 * worldH) / 3.45, (0.38 * worldW) / 4.2)
-        : Math.min((0.76 * worldW) / 4.2, (0.29 * worldH) / 3.45);
-      return {
-        posX: ndcX * (worldW / 2),
-        posY: ndcY * (worldH / 2),
-        scale,
-        opacity: 1.0
-      };
-    }
+    const scale = isDesktop
+      ? Math.min(1.12, (0.58 * worldH) / 3.45, (0.38 * worldW) / 4.2)
+      : Math.min((0.76 * worldW) / 4.2, (0.29 * worldH) / 3.45);
 
-    // Contact Finale: swell back warmly beside "Let's talk"
-    if (this.activeSectionId === 'contact') {
-      return {
-        posX: isDesktop ? 0.27 * worldW : 0,
-        posY: isDesktop ? 0.04 * worldH : 0.16 * worldH,
-        scale: isDesktop ? Math.min(0.98, (0.52 * worldH) / 3.45) : Math.min(0.68, (0.26 * worldH) / 3.45),
-        opacity: isDesktop ? 0.78 : 0.30
-      };
-    }
-
-    // Middle scroll sections: subtle ambient 3D companion in the right margin (never blocks text!)
-    const posYMap = {
-      work: 0.08,
-      about: -0.02,
-      experience: 0.04,
-      notes: 0.02
-    };
-    const opMap = {
-      work: isDesktop ? 0.24 : 0.12,
-      about: isDesktop ? 0.28 : 0.14,
-      experience: isDesktop ? 0.26 : 0.12,
-      notes: isDesktop ? 0.28 : 0.14
-    };
+    // Fade out cleanly once Hero has fully broken apart into pieces on scroll
+    const fadeOut = 1 - smoothstep(0.58, 0.96, this.scatter);
     return {
-      posX: isDesktop ? 0.36 * worldW : 0.12 * worldW,
-      posY: (posYMap[this.activeSectionId] ?? 0.04) * worldH,
-      scale: isDesktop ? Math.min(0.86, (0.46 * worldH) / 3.45) : Math.min(0.58, (0.24 * worldH) / 3.45),
-      opacity: opMap[this.activeSectionId] ?? (isDesktop ? 0.48 : 0.16)
+      posX: ndcX * (worldW / 2),
+      posY: ndcY * (worldH / 2),
+      scale,
+      opacity: fadeOut
     };
   }
 
@@ -1494,82 +1455,125 @@ class HeroParticleSculpture {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Foreground Starlight Particle Builder (Swarm-Style Scroll Assembly with   */
-/*  Colorful Glowing Dots, 4-Point Stars & Burn-Line Sweeps)                  */
+/*  Scroll-Scrubbed Reverse-Scatter Particle Assembly (01 / Work -> Contact)  */
+/*  Exact reverse of the Hero W+ crest scatter: scattered glowing pieces pull */
+/*  inward and assemble every card, heading, image & text block as you scroll */
 /* -------------------------------------------------------------------------- */
 const STAR_DARK_PALETTE = ['#FFC107', '#18D8FF', '#F6D999', '#D98B27', '#F6F4EE', '#FF9F68', '#7DD3FC'];
-const STAR_LIGHT_PALETTE = ['#D97706', '#0284C7', '#B45309', '#78350F', '#0369A1', '#EA580C', '#18181B'];
+const STAR_LIGHT_PALETTE = ['#B45309', '#0369A1', '#D97706', '#78350F', '#0284C7', '#EA580C', '#18181B'];
 
-function drawStar4(ctx, x, y, r, color, alpha, rot = 0) {
-  if (alpha <= 0.01 || r <= 0.3) return;
-  ctx.save();
-  ctx.translate(x, y);
-  if (rot) ctx.rotate(rot);
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  const inner = r * 0.24;
-  for (let i = 0; i < 8; i++) {
-    const rad = i % 2 === 0 ? r : inner;
-    const ang = (i * Math.PI) / 4;
-    const px = Math.cos(ang) * rad;
-    const py = Math.sin(ang) * rad;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+function clamp01(v) {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+function createGlowSprites(colors, isDark) {
+  const size = 28;
+  const half = size / 2;
+  return colors.map((hex) => {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const g = c.getContext('2d');
+    const [r, gr, b] = hexToRgb01(hex).map((v) => Math.round(v * 255));
+    const grad = g.createRadialGradient(half, half, 0, half, half, half);
+    if (isDark) {
+      grad.addColorStop(0, `rgba(${r},${gr},${b},1)`);
+      grad.addColorStop(0.28, `rgba(${r},${gr},${b},0.85)`);
+      grad.addColorStop(0.58, `rgba(${r},${gr},${b},0.22)`);
+      grad.addColorStop(1, `rgba(${r},${gr},${b},0)`);
+    } else {
+      grad.addColorStop(0, `rgba(${r},${gr},${b},0.96)`);
+      grad.addColorStop(0.42, `rgba(${r},${gr},${b},0.72)`);
+      grad.addColorStop(0.75, `rgba(${r},${gr},${b},0.12)`);
+      grad.addColorStop(1, `rgba(${r},${gr},${b},0)`);
+    }
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    return c;
+  });
+}
+
+function buildElementParticleCloud(el, seed) {
+  const rand = createMulberry32(seed);
+  const kind = el.getAttribute('data-b') || 'box';
+  const isCard = el.classList.contains('project-card') || el.classList.contains('now-card') || el.classList.contains('principles') || el.classList.contains('booking-block');
+  const isMobile = window.innerWidth < 700;
+  let count = isCard ? (isMobile ? 115 : 210) : kind === 'h' ? (isMobile ? 75 : 130) : kind === 'img' ? (isMobile ? 95 : 170) : (isMobile ? 65 : 105);
+
+  const pts = [];
+  for (let i = 0; i < count; i++) {
+    let nx;
+    let ny;
+    // 55% along crisp perimeter & corners so the exact element silhouette assembles out of particles,
+    // 45% across interior so the body materializes like the Hero W+ crest!
+    if (i < count * 0.55) {
+      const side = Math.floor(rand() * 4);
+      const t = rand();
+      const jitter = (rand() - 0.5) * 0.035;
+      if (side === 0) { nx = t; ny = clamp01(jitter); }
+      else if (side === 1) { nx = clamp01(1 + jitter); ny = t; }
+      else if (side === 2) { nx = t; ny = clamp01(1 + jitter); }
+      else { nx = clamp01(jitter); ny = t; }
+    } else {
+      nx = 0.04 + rand() * 0.92;
+      ny = 0.06 + rand() * 0.88;
+    }
+
+    // Outward 3D radial direction from element center + organic variance (exact inverse of Hero scatter)
+    let dx = (nx - 0.5) * 1.8 + (rand() - 0.5) * 1.1;
+    let dy = (ny - 0.5) * 1.8 + (rand() - 0.5) * 1.1;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len;
+    dy /= len;
+
+    // Color bias: warm gold/amber majority with glowing electric-cyan & ivory focal sparks (matching W+ crest)
+    const roll = rand();
+    let colorIdx = 0;
+    if (roll < 0.34) colorIdx = 0;      // primary gold
+    else if (roll < 0.56) colorIdx = 1; // electric cyan
+    else if (roll < 0.72) colorIdx = 2; // soft gold
+    else if (roll < 0.84) colorIdx = 3; // deep amber
+    else if (roll < 0.93) colorIdx = 4; // ivory
+    else colorIdx = roll < 0.97 ? 5 : 6;
+
+    pts.push({
+      nx,
+      ny,
+      dirX: dx,
+      dirY: dy,
+      spread: (isCard ? 120 : 85) + rand() * (isCard ? 250 : 185),
+      curl: (rand() - 0.5) * 1.35,
+      r: 2.6 + rand() * 3.8,
+      colorIdx,
+      phase: rand() * Math.PI * 2,
+      stagger: rand() * 0.24
+    });
   }
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  return pts;
 }
 
-function drawGlowingDot(ctx, x, y, r, color, alpha, isDark) {
-  if (alpha <= 0.01 || r <= 0.2) return;
-  ctx.save();
-  if (isDark) {
-    ctx.globalAlpha = Math.max(0, Math.min(1, alpha * 0.32));
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(x, y, r * 2.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function pointOnRectPerimeter(rect, u) {
-  const w = Math.max(1, rect.width);
-  const h = Math.max(1, rect.height);
-  const perim = 2 * (w + h);
-  let d = (((u % 1) + 1) % 1) * perim;
-  if (d <= w) return { x: rect.left + d, y: rect.top };
-  d -= w;
-  if (d <= h) return { x: rect.right, y: rect.top + d };
-  d -= h;
-  if (d <= w) return { x: rect.right - d, y: rect.bottom };
-  d -= w;
-  return { x: rect.left, y: rect.bottom - d };
-}
-
-class StarlightBuilder {
+class ReverseScatterAssembler {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.w = window.innerWidth;
     this.h = window.innerHeight;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.tasks = [];
+    this.items = [];
     this.sparks = [];
     this.ambient = [];
-    this.builtSet = new WeakSet();
-    this.startedSet = new WeakSet();
     this.raf = 0;
     this.lastTime = 0;
     this.lastTrailAt = 0;
-    this.observer = null;
+    this.replayPulse = 0;
+
+    this.darkSprites = createGlowSprites(STAR_DARK_PALETTE, true);
+    this.lightSprites = createGlowSprites(STAR_LIGHT_PALETTE, false);
 
     this.resize();
     this.seedAmbientStars();
@@ -1577,7 +1581,6 @@ class StarlightBuilder {
 
     if (!prefersReducedMotion) {
       this.bindPointerInteractions();
-      this.ensureLoop();
     }
   }
 
@@ -1585,13 +1588,8 @@ class StarlightBuilder {
     return root.dataset.theme === 'dark';
   }
 
-  palette() {
-    return this.isDark() ? STAR_DARK_PALETTE : STAR_LIGHT_PALETTE;
-  }
-
-  pickColor() {
-    const p = this.palette();
-    return p[Math.floor(Math.random() * p.length)];
+  sprites() {
+    return this.isDark() ? this.darkSprites : this.lightSprites;
   }
 
   resize() {
@@ -1609,12 +1607,11 @@ class StarlightBuilder {
       this.ambient.push({
         x: Math.random() * this.w,
         y: Math.random() * this.h,
-        r: 1.1 + Math.random() * 2.1,
-        star: Math.random() < 0.42,
+        r: 2.2 + Math.random() * 3.2,
         phase: Math.random() * Math.PI * 2,
         speed: 0.7 + Math.random() * 1.4,
         driftX: (Math.random() - 0.5) * 9,
-        driftY: -4 - Math.random() * 9,
+        driftY: -4 - Math.random() * 8,
         colorIdx: Math.floor(Math.random() * STAR_DARK_PALETTE.length)
       });
     }
@@ -1624,14 +1621,13 @@ class StarlightBuilder {
     if (isFinePointer) {
       window.addEventListener('pointermove', (e) => {
         const now = performance.now();
-        if (now - this.lastTrailAt < 34) return;
+        if (now - this.lastTrailAt < 38) return;
         this.lastTrailAt = now;
-        this.emitSpark(e.clientX + (Math.random() - 0.5) * 8, e.clientY + (Math.random() - 0.5) * 8, {
-          vx: (Math.random() - 0.5) * 28,
-          vy: -14 - Math.random() * 26,
-          r: 1.4 + Math.random() * 2.4,
-          star: Math.random() < 0.45,
-          life: 0.55 + Math.random() * 0.35
+        this.emitSpark(e.clientX + (Math.random() - 0.5) * 6, e.clientY + (Math.random() - 0.5) * 6, {
+          vx: (Math.random() - 0.5) * 26,
+          vy: -14 - Math.random() * 24,
+          r: 2.8 + Math.random() * 3.4,
+          life: 0.5 + Math.random() * 0.3
         });
       }, { passive: true });
     }
@@ -1643,183 +1639,149 @@ class StarlightBuilder {
   }
 
   emitSpark(x, y, opts = {}) {
-    if (prefersReducedMotion || this.sparks.length > 420) return;
+    if (prefersReducedMotion || this.sparks.length > 360) return;
     this.sparks.push({
       x,
       y,
-      vx: opts.vx ?? (Math.random() - 0.5) * 85,
-      vy: opts.vy ?? (Math.random() - 0.5) * 85 - 20,
-      r: opts.r ?? (1.6 + Math.random() * 2.6),
-      star: opts.star ?? Math.random() < 0.38,
-      color: opts.color ?? this.pickColor(),
+      vx: opts.vx ?? (Math.random() - 0.5) * 90,
+      vy: opts.vy ?? (Math.random() - 0.5) * 90 - 18,
+      r: opts.r ?? (3.2 + Math.random() * 4.0),
+      colorIdx: opts.colorIdx ?? Math.floor(Math.random() * STAR_DARK_PALETTE.length),
       life: opts.life ?? (0.55 + Math.random() * 0.45),
-      age: 0,
-      rot: Math.random() * Math.PI
+      age: 0
     });
     this.ensureLoop();
   }
 
-  emitBurst(x, y, count = 18, customColors = null) {
+  emitBurst(x, y, count = 18) {
     if (prefersReducedMotion) return;
-    const cols = customColors || this.palette();
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-      const spd = 45 + Math.random() * 140;
+      const spd = 50 + Math.random() * 145;
       this.emitSpark(x, y, {
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - 12,
-        r: 1.8 + Math.random() * 3.1,
-        star: Math.random() < 0.5,
-        color: cols[i % cols.length],
-        life: 0.55 + Math.random() * 0.45
+        r: 3.4 + Math.random() * 4.2,
+        colorIdx: i % STAR_DARK_PALETTE.length,
+        life: 0.55 + Math.random() * 0.4
       });
     }
   }
 
   observeAll() {
-    const els = [...document.querySelectorAll('[data-b]')];
-    if (!els.length) return;
+    const heroEls = [...document.querySelectorAll('#home [data-b]')];
+    const sectionEls = [...document.querySelectorAll('main .section [data-b]')];
+
     if (prefersReducedMotion) {
-      els.forEach((el) => {
-        el.classList.add('star-built');
-        this.builtSet.add(el);
-      });
+      [...heroEls, ...sectionEls].forEach((el) => el.classList.add('star-built'));
       return;
     }
 
-    const heroEls = els.filter((el) => el.closest('#home'));
-    const belowEls = els.filter((el) => !el.closest('#home'));
-
-    // Hero elements sweep cleanly right after shutter opens
+    // Hero elements reveal crisply on load alongside the W+ Prism Crest
     heroEls.forEach((el, idx) => {
-      setTimeout(() => this.triggerBuild(el), 90 + idx * 90);
+      setTimeout(() => el.classList.add('star-built'), 80 + idx * 70);
     });
 
-    if (this.observer) this.observer.disconnect();
-    this.observer = new IntersectionObserver((entries) => {
-      let stagger = 0;
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const el = entry.target;
-        this.observer.unobserve(el);
-        if (!this.startedSet.has(el)) {
-          setTimeout(() => this.triggerBuild(el), stagger);
-          stagger = Math.min(stagger + 65, 220);
-        }
-      });
-    }, { rootMargin: '0px 0px -5% 0px', threshold: 0.03 });
+    // Every element from 01 / Selected Work -> Contact gets a deterministic reverse-scatter particle cloud!
+    this.items = sectionEls.map((el, idx) => {
+      const r = el.getBoundingClientRect();
+      const initialP = this.computeTargetProgress(r);
+      const item = {
+        el,
+        particles: buildElementParticleCloud(el, 4109 + idx * 131),
+        progress: initialP,
+        wasBuilt: initialP >= 0.96,
+        forceScatterUntil: 0
+      };
+      this.applyDomState(item);
+      return item;
+    });
 
-    belowEls.forEach((el) => this.observer.observe(el));
-    requestAnimationFrame(() => this.sweepVisible());
+    this.ensureLoop();
   }
 
-  sweepVisible() {
-    if (prefersReducedMotion) return;
-    const vh = window.innerHeight;
-    let stagger = 0;
-    document.querySelectorAll('[data-b]:not(.star-built)').forEach((el) => {
-      if (this.startedSet.has(el)) return;
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) return;
-      if (r.top < vh * 0.96 && r.bottom > -20) {
-        setTimeout(() => this.triggerBuild(el), stagger);
-        stagger = Math.min(stagger + 55, 200);
-      } else if (r.bottom <= -20) {
-        // Scrolled completely past above viewport: snap built instantly so going back up never hides it
-        this.finishImmediately(el);
+  computeTargetProgress(rect) {
+    if (rect.width === 0 && rect.height === 0) return 1;
+    const vh = Math.max(1, window.innerHeight);
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+    const y = window.scrollY;
+    // Near bottom of the page: smoothly ensure every lowest element in Contact locks 100% solid
+    const bottomBoost = maxScroll > 0 && y > maxScroll - 260
+      ? clamp01((y - (maxScroll - 260)) / 220)
+      : 0;
+
+    // Reverse-scatter scroll zone:
+    // Entering at bottom edge (vh * 1.04) -> 0.0 (shattered wide into glowing pieces)
+    // Reaching upper-middle reading line (vh * 0.56) -> 1.0 (fully assembled solid!)
+    const startY = vh * 1.04;
+    const endY = vh * 0.56;
+    const raw = (startY - rect.top) / Math.max(1, startY - endY);
+    return clamp01(Math.max(raw, bottomBoost));
+  }
+
+  applyDomState(item) {
+    const p = item.progress;
+    if (p >= 0.96) {
+      if (!item.wasBuilt) {
+        item.wasBuilt = true;
+        item.el.classList.add('star-built');
+        item.el.style.removeProperty('--rev-op');
+        item.el.style.removeProperty('--rev-scale');
+        item.el.style.removeProperty('--rev-y');
+        item.el.style.removeProperty('--rev-blur');
       }
-    });
+      return;
+    }
+
+    if (item.wasBuilt && p < 0.92) {
+      item.wasBuilt = false;
+      item.el.classList.remove('star-built');
+    }
+
+    if (!item.wasBuilt) {
+      const domOp = smoothstep(0.42, 0.92, p);
+      const inv = 1 - domOp;
+      item.el.style.setProperty('--rev-op', domOp.toFixed(3));
+      item.el.style.setProperty('--rev-scale', (1 + inv * 0.036).toFixed(4));
+      item.el.style.setProperty('--rev-y', `${(inv * 24).toFixed(1)}px`);
+      item.el.style.setProperty('--rev-blur', `${(inv * 4.5).toFixed(2)}px`);
+    }
   }
 
   finishImmediately(el) {
-    el.style.removeProperty('--burn-r');
-    el.classList.remove('star-staging');
+    const found = this.items.find((it) => it.el === el);
+    if (found) {
+      found.progress = 1;
+      found.wasBuilt = true;
+    }
     el.classList.add('star-built');
-    this.startedSet.add(el);
-    this.builtSet.add(el);
+    el.style.removeProperty('--rev-op');
+    el.style.removeProperty('--rev-scale');
+    el.style.removeProperty('--rev-y');
+    el.style.removeProperty('--rev-blur');
   }
 
-  triggerBuild(el) {
-    if (!el || this.startedSet.has(el) || this.builtSet.has(el)) return;
-    if (prefersReducedMotion) {
-      this.finishImmediately(el);
-      return;
-    }
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) {
-      this.finishImmediately(el);
-      return;
-    }
-
-    this.startedSet.add(el);
-    const kind = el.getAttribute('data-b') || 'box';
-    const isText = kind === 'h' || kind === 't';
-    const duration = kind === 'h' ? 580 : kind === 't' ? 520 : 740;
-    const cols = this.palette();
-
-    if (isText) {
-      el.style.setProperty('--burn-r', '100%');
-      this.tasks.push({
-        el,
-        kind,
-        startAt: performance.now(),
-        duration,
-        colorA: cols[0],
-        colorB: cols[1],
-        lastEmit: 0
-      });
-    } else {
-      el.classList.add('star-staging');
-      const dotCount = Math.min(64, Math.max(24, Math.round((r.width + r.height) / 16)));
-      const flock = [];
-      for (let i = 0; i < dotCount; i++) {
-        const u = i / dotCount;
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 55 + Math.random() * 140;
-        const target = pointOnRectPerimeter(r, u);
-        flock.push({
-          u,
-          sx: target.x + Math.cos(angle) * dist,
-          sy: target.y + Math.sin(angle) * dist,
-          r: 1.5 + Math.random() * 2.5,
-          star: i % 4 === 0,
-          color: cols[i % cols.length],
-          delay: Math.random() * 0.14
-        });
-      }
-      this.tasks.push({
-        el,
-        kind,
-        startAt: performance.now(),
-        duration,
-        flock,
-        revealed: false,
-        colorA: cols[0],
-        colorB: cols[1]
-      });
-    }
-
+  sweepVisible() {
+    // Live scrub runs every RAF frame; this keeps external callers happy
     this.ensureLoop();
   }
 
   rebuildVisible() {
     if (prefersReducedMotion) return;
     const vh = window.innerHeight;
-    let stagger = 0;
-    document.querySelectorAll('[data-b]').forEach((el) => {
-      const r = el.getBoundingClientRect();
+    const now = performance.now();
+    this.items.forEach((item) => {
+      const r = item.el.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) return;
-      if (r.top < vh * 0.98 && r.bottom > 10) {
-        this.startedSet.delete(el);
-        this.builtSet.delete(el);
-        el.classList.remove('star-built', 'star-staging');
-        if (el.getAttribute('data-b') === 'h' || el.getAttribute('data-b') === 't') {
-          el.style.setProperty('--burn-r', '100%');
-        }
-        setTimeout(() => this.triggerBuild(el), stagger);
-        stagger = Math.min(stagger + 70, 320);
+      if (r.top < vh * 1.02 && r.bottom > 10) {
+        item.progress = 0;
+        item.wasBuilt = false;
+        item.el.classList.remove('star-built');
+        item.forceScatterUntil = now + 220;
+        this.applyDomState(item);
       }
     });
+    this.ensureLoop();
   }
 
   ensureLoop() {
@@ -1839,181 +1801,100 @@ class StarlightBuilder {
 
     const ctx = this.ctx;
     const dark = this.isDark();
-    const cols = this.palette();
+    const sprites = this.sprites();
+    const tSec = now * 0.001;
+
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
     ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
 
-    // 1. Subtle drifting colorful stardust across the viewport
-    const tSec = now * 0.001;
+    // 1. Subtle ambient drifting stardust across the viewport
     for (let i = 0; i < this.ambient.length; i++) {
       const a = this.ambient[i];
       a.x = (a.x + a.driftX * dt + this.w) % this.w;
-      a.y = (a.y + (a.driftY - scrollVelocity * 2.2) * dt + this.h) % this.h;
-      const tw = 0.16 + 0.34 * (0.5 + 0.5 * Math.sin(tSec * a.speed + a.phase));
-      const color = cols[a.colorIdx % cols.length];
-      if (a.star) {
-        drawStar4(ctx, a.x, a.y, a.r * 2.1, color, tw * (dark ? 0.9 : 0.7), tSec * 0.4 + a.phase);
-      } else {
-        drawGlowingDot(ctx, a.x, a.y, a.r * 0.72, color, tw * (dark ? 0.85 : 0.65), dark);
-      }
+      a.y = (a.y + (a.driftY - scrollVelocity * 2.0) * dt + this.h) % this.h;
+      const tw = 0.14 + 0.30 * (0.5 + 0.5 * Math.sin(tSec * a.speed + a.phase));
+      ctx.globalAlpha = tw * (dark ? 0.85 : 0.6);
+      const sp = sprites[a.colorIdx % sprites.length];
+      ctx.drawImage(sp, a.x - a.r, a.y - a.r, a.r * 2, a.r * 2);
     }
 
-    // 2. Active starlight element-building tasks
-    for (let i = this.tasks.length - 1; i >= 0; i--) {
-      const task = this.tasks[i];
-      const p = Math.min(1, Math.max(0, (now - task.startAt) / task.duration));
-      const rect = task.el.getBoundingClientRect();
+    // 2. Scroll-Scrubbed Reverse-Scatter Particle Assembly for every section element (01 Work -> Contact)
+    const damp = 1 - Math.exp(-9.5 * Math.max(dt, 0.016));
+    const vh = this.h;
 
-      if (rect.width === 0 && rect.height === 0) {
-        this.finishImmediately(task.el);
-        this.tasks.splice(i, 1);
-        continue;
-      }
+    for (let i = 0; i < this.items.length; i++) {
+      const item = this.items[i];
+      const rect = item.el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
 
-      if (task.kind === 'h' || task.kind === 't') {
-        const eased = 1 - Math.pow(1 - p, 3);
-        const remPct = Math.max(0, (1 - eased) * 100);
-        task.el.style.setProperty('--burn-r', `${remPct.toFixed(2)}%`);
+      const targetP = now < item.forceScatterUntil ? 0.04 : this.computeTargetProgress(rect);
+      item.progress += (targetP - item.progress) * damp;
+      if (Math.abs(targetP - item.progress) < 0.002) item.progress = targetP;
 
-        const sweepX = rect.left + rect.width * eased;
-        const h = Math.max(18, rect.height);
-        const bandDots = Math.min(26, Math.max(10, Math.round(h / 4)));
+      this.applyDomState(item);
 
-        // Glowing colorful ember burn-line sweeping across the text
-        for (let d = 0; d < bandDots; d++) {
-          const frac = (d + 0.5) / bandDots;
-          const jitterX = (Math.sin(now * 0.03 + d * 7.1) * 6);
-          const py = rect.top + frac * h;
-          const color = cols[(d + Math.floor(p * 12)) % cols.length];
-          const sz = 1.4 + (d % 3) * 0.7;
-          drawGlowingDot(ctx, sweepX + jitterX, py, sz, color, (1 - p * 0.25) * 0.95, dark);
-        }
+      // Draw glowing converging particles whenever element is in the active scatter->assemble transition!
+      if (item.progress > 0.015 && item.progress < 0.985 && rect.top < vh + 320 && rect.bottom > -260) {
+        const pts = item.particles;
+        const pGlobal = item.progress;
+        // Fade in as pieces enter from bottom, peak bright during convergence, dissolve cleanly as card locks solid
+        const envIn = smoothstep(0.015, 0.24, pGlobal);
+        const envOut = 1 - smoothstep(0.76, 0.985, pGlobal);
+        const baseAlpha = envIn * envOut * (dark ? 0.96 : 0.88);
+        if (baseAlpha <= 0.01) continue;
 
-        // Lead twinkling 4-point comet star riding the burn-line
-        const starY = rect.top + h * 0.5 + Math.sin(p * Math.PI * 3) * Math.min(12, h * 0.22);
-        drawStar4(ctx, sweepX, starY, task.kind === 'h' ? 11 : 8, task.colorA, 0.98, p * 4.5);
-        drawStar4(ctx, sweepX - 4, starY + 3, task.kind === 'h' ? 6.5 : 5, task.colorB, 0.9, -p * 5.2);
+        for (let k = 0; k < pts.length; k++) {
+          const pt = pts[k];
+          // Per-particle stagger so outer pieces snap in organically just like the Hero W+ crest!
+          const lp = clamp01((pGlobal - pt.stagger * 0.65) / (1 - pt.stagger * 0.65));
+          const s = Math.pow(1 - lp, 1.55); // 1 = shattered pieces, 0 = locked into element
 
-        if (now - task.lastEmit > 22 && p < 0.94) {
-          task.lastEmit = now;
-          for (let s = 0; s < 2; s++) {
-            this.emitSpark(sweepX, rect.top + Math.random() * h, {
-              vx: -25 - Math.random() * 55,
-              vy: (Math.random() - 0.65) * 48,
-              r: 1.5 + Math.random() * 2.2,
-              star: Math.random() < 0.4,
-              life: 0.45 + Math.random() * 0.35
-            });
-          }
-        }
+          const hx = rect.left + pt.nx * rect.width;
+          const hy = rect.top + pt.ny * rect.height;
+          const dist = s * pt.spread;
+          const ang = s * pt.curl;
+          const cosA = Math.cos(ang);
+          const sinA = Math.sin(ang);
+          const dx = pt.dirX * cosA - pt.dirY * sinA;
+          const dy = pt.dirX * sinA + pt.dirY * cosA;
 
-        if (p >= 1) {
-          this.finishImmediately(task.el);
-          this.emitBurst(rect.right - 4, rect.top + h * 0.5, task.kind === 'h' ? 10 : 6);
-          this.tasks.splice(i, 1);
-        }
-      } else {
-        // Box / Card / Image: Phase 1 (flock converges & twin star comets trace perimeter),
-        // Phase 2 (luminous particle scan sweeps top-to-bottom as card materializes!)
-        if (p < 0.52) {
-          const ph = p / 0.52;
-          const ease = 1 - Math.pow(1 - ph, 3);
+          const x = hx + dx * dist + Math.sin(tSec * 2.2 + pt.phase) * s * 6;
+          const y = hy + dy * dist + s * 28 + Math.cos(tSec * 1.9 + pt.phase) * s * 6;
 
-          // Converging colorful dots & stars landing on perimeter
-          for (let k = 0; k < task.flock.length; k++) {
-            const pt = task.flock[k];
-            const lp = Math.max(0, Math.min(1, (ph - pt.delay) / (1 - pt.delay)));
-            const le = 1 - Math.pow(1 - lp, 3);
-            const target = pointOnRectPerimeter(rect, pt.u);
-            const swirl = Math.sin(lp * Math.PI) * 26;
-            const x = pt.sx + (target.x - pt.sx) * le + Math.cos(pt.u * 18) * swirl;
-            const y = pt.sy + (target.y - pt.sy) * le + Math.sin(pt.u * 18) * swirl;
-            if (pt.star) {
-              drawStar4(ctx, x, y, pt.r * 2.3, pt.color, 0.92, lp * 3.5);
-            } else {
-              drawGlowingDot(ctx, x, y, pt.r, pt.color, 0.9, dark);
-            }
-          }
+          // Cull particles way offscreen
+          if (x < -30 || x > this.w + 30 || y < -30 || y > this.h + 30) continue;
 
-          // Twin radiant 4-point comet stars tracing opposite halves of the card border
-          const c1 = pointOnRectPerimeter(rect, ease * 0.52);
-          const c2 = pointOnRectPerimeter(rect, 0.5 + ease * 0.52);
-          drawStar4(ctx, c1.x, c1.y, 10.5, task.colorA, 0.98, ph * 6);
-          drawStar4(ctx, c2.x, c2.y, 9.5, task.colorB, 0.96, -ph * 6);
-        } else {
-          if (!task.revealed) {
-            task.revealed = true;
-            task.el.classList.remove('star-staging');
-            task.el.classList.add('star-built');
-            this.builtSet.add(task.el);
-            // Sparkle all 4 corners on reveal
-            [
-              [rect.left, rect.top],
-              [rect.right, rect.top],
-              [rect.right, rect.bottom],
-              [rect.left, rect.bottom]
-            ].forEach(([cx, cy]) => this.emitBurst(cx, cy, 4));
-          }
-
-          const ph = (p - 0.52) / 0.48;
-          const ease = 1 - Math.pow(1 - ph, 2);
-          const scanY = rect.top + rect.height * ease;
-          const fade = 1 - ph;
-
-          // Horizontal colorful starlight scan curtain sweeping across the card
-          const scanDots = Math.min(34, Math.max(12, Math.round(rect.width / 18)));
-          for (let s = 0; s < scanDots; s++) {
-            const sx = rect.left + ((s + 0.5) / scanDots) * rect.width;
-            const sy = scanY + Math.sin(s * 1.9 + now * 0.02) * 5;
-            const color = cols[(s + Math.floor(ph * 8)) % cols.length];
-            if (s % 5 === 0) {
-              drawStar4(ctx, sx, sy, 6.2 * (0.6 + fade * 0.5), color, fade * 0.95, ph * 4 + s);
-            } else {
-              drawGlowingDot(ctx, sx, sy, 1.8, color, fade * 0.85, dark);
-            }
-          }
-
-          // Release perimeter dots gently outward as fading stardust
-          for (let k = 0; k < task.flock.length; k += 2) {
-            const pt = task.flock[k];
-            const target = pointOnRectPerimeter(rect, pt.u);
-            const drift = ph * 22;
-            const x = target.x + Math.cos(pt.u * Math.PI * 2) * drift;
-            const y = target.y + Math.sin(pt.u * Math.PI * 2) * drift - ph * 12;
-            drawGlowingDot(ctx, x, y, pt.r * 0.85, pt.color, fade * 0.72, dark);
-          }
-        }
-
-        if (p >= 1) {
-          this.finishImmediately(task.el);
-          this.tasks.splice(i, 1);
+          // Reverse 3D camera-depth size: larger glowing bokeh pieces while scattered -> crisp fine dust on lock
+          const r = pt.r * (0.85 + s * 1.45);
+          const twinkle = 0.72 + 0.28 * Math.sin(tSec * 4.2 + pt.phase);
+          ctx.globalAlpha = clamp01(baseAlpha * twinkle);
+          const sp = sprites[pt.colorIdx % sprites.length];
+          ctx.drawImage(sp, x - r, y - r, r * 2, r * 2);
         }
       }
     }
 
-    // 3. Free-floating colorful stardust sparks & bursts
+    // 3. Free-floating interactive sparks (pointer dust, click burst, lamp bulb burst)
     for (let i = this.sparks.length - 1; i >= 0; i--) {
-      const sp = this.sparks[i];
-      sp.age += dt;
-      if (sp.age >= sp.life) {
+      const spk = this.sparks[i];
+      spk.age += dt;
+      if (spk.age >= spk.life) {
         this.sparks.splice(i, 1);
         continue;
       }
-      const lp = sp.age / sp.life;
-      sp.vx *= Math.exp(-3.4 * dt);
-      sp.vy = sp.vy * Math.exp(-2.8 * dt) - 18 * dt;
-      sp.x += sp.vx * dt;
-      sp.y += sp.vy * dt;
-      sp.rot += dt * 3.2;
-      const alpha = (1 - lp) * (1 - lp * 0.35);
-      if (sp.star) {
-        drawStar4(ctx, sp.x, sp.y, sp.r * 2.1 * (1 - lp * 0.35), sp.color, alpha, sp.rot);
-      } else {
-        drawGlowingDot(ctx, sp.x, sp.y, sp.r * (1 - lp * 0.4), sp.color, alpha, dark);
-      }
+      const lp = spk.age / spk.life;
+      spk.vx *= Math.exp(-3.4 * dt);
+      spk.vy = spk.vy * Math.exp(-2.8 * dt) - 16 * dt;
+      spk.x += spk.vx * dt;
+      spk.y += spk.vy * dt;
+      const r = spk.r * (1 - lp * 0.45);
+      ctx.globalAlpha = clamp01((1 - lp) * (1 - lp * 0.3));
+      const sprite = sprites[spk.colorIdx % sprites.length];
+      ctx.drawImage(sprite, spk.x - r, spk.y - r, r * 2, r * 2);
     }
 
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     this.raf = requestAnimationFrame(this.frame);
   };
@@ -2046,7 +1927,7 @@ function bootExperience() {
     heroSculpture = new HeroParticleSculpture(heroParticleCanvas, particleStageFixed, heroSectionEl);
   }
   if (starBuilderCanvas) {
-    starBuilder = new StarlightBuilder(starBuilderCanvas);
+    starBuilder = new ReverseScatterAssembler(starBuilderCanvas);
   }
 
   const morphChip = document.getElementById('hero-morph-chip');
@@ -2271,10 +2152,7 @@ function toggleTheme(originEvent, fromLamp = false) {
   };
 
   if (starBuilder && !prefersReducedMotion) {
-    const sparkPalette = next === 'light'
-      ? ['#FFC107', '#F6D999', '#D97706', '#0284C7']
-      : ['#FFC107', '#18D8FF', '#F6F4EE'];
-    starBuilder.emitBurst(bulb.x, bulb.y + 4, 18, sparkPalette);
+    starBuilder.emitBurst(bulb.x, bulb.y + 4, 20);
   }
   soundEngine.playLampClick(next === 'light');
 

@@ -502,7 +502,7 @@ body.loaded .ambient-spotlight { opacity: 1; }
   font-variant-numeric: tabular-nums;
 }
 
-/* Foreground Starlight Particle Builder Canvas (colorful glowing dots & stars) */
+/* Foreground Reverse-Scatter Particle Assembly Canvas (Work -> Contact) */
 .star-builder {
   position: fixed;
   inset: 0;
@@ -512,44 +512,42 @@ body.loaded .ambient-spotlight { opacity: 1; }
   pointer-events: none;
 }
 
-/* Starlight Particle-Builder Scroll Reveal States */
-html.js [data-b="h"]:not(.star-built),
-html.js [data-b="t"]:not(.star-built) {
-  clip-path: inset(-10px var(--burn-r, 100%) -10px -10px);
-  will-change: clip-path;
-}
-html.js [data-b="h"].star-built,
-html.js [data-b="t"].star-built {
-  clip-path: none;
-}
-
-html.js [data-b="box"]:not(.star-staging):not(.star-built),
-html.js [data-b="img"]:not(.star-staging):not(.star-built) {
+/* Hero elements: clean crisp entrance on load */
+html.js #home [data-b]:not(.star-built) {
   opacity: 0;
-  transform: translateY(16px) scale(0.988);
+  transform: translateY(14px);
 }
-html.js [data-b="box"].star-staging:not(.star-built),
-html.js [data-b="img"].star-staging:not(.star-built) {
-  opacity: 0.24;
-  transform: translateY(6px) scale(0.995);
-  transition: opacity 0.32s var(--ease), transform 0.36s var(--ease);
+html.js #home [data-b] {
+  transition: opacity 0.65s var(--ease), transform 0.68s var(--ease);
 }
-html.js [data-b="box"].star-built,
-html.js [data-b="img"].star-built {
+html.js #home [data-b].star-built {
   opacity: 1;
   transform: none;
-  transition: opacity 0.56s var(--ease), transform 0.62s var(--ease);
+}
+
+/* Sections from 01 / Selected Work -> Contact: Scroll-Scrubbed Reverse-Scatter Assembly */
+html.js main .section [data-b]:not(.star-built) {
+  opacity: var(--rev-op, 0);
+  transform: translate3d(0, var(--rev-y, 26px), 0) scale(var(--rev-scale, 1.035));
+  filter: blur(var(--rev-blur, 5px));
+  will-change: opacity, transform, filter;
+}
+html.js main .section [data-b].star-built {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  will-change: auto;
 }
 
 @keyframes ember-materialize {
   0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
-  30% { box-shadow: 0 0 30px -5px rgba(255, 193, 7, 0.38), inset 0 0 0 1px rgba(24, 216, 255, 0.32); }
+  30% { box-shadow: 0 0 30px -5px rgba(255, 193, 7, 0.36), inset 0 0 0 1px rgba(24, 216, 255, 0.30); }
   100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
 }
 html.js .project-card.star-built .project-visual,
 html.js .now-card.star-built,
 html.js .principles.star-built {
-  animation: ember-materialize 1.05s var(--ease) both;
+  animation: ember-materialize 0.95s var(--ease) both;
 }
 
 /* Focus safety: keyboard users never land on an unrevealed element */
@@ -558,6 +556,7 @@ html.js [data-b]:focus-visible {
   opacity: 1 !important;
   clip-path: none !important;
   transform: none !important;
+  filter: none !important;
 }
 
 .skip-link {
