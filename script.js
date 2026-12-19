@@ -1538,8 +1538,8 @@ function buildElementParticleCloud(el, seed) {
     let ny;
 
     if (isImg) {
-      // Images: 62% hairline frame perimeter + 38% fine interior dust grid
-      if (i < count * 0.62) {
+      // Images: 30% hairline frame perimeter + 70% fine interior pixel-matrix dust grid
+      if (i < count * 0.30) {
         const side = Math.floor(rand() * 4);
         const t = rand();
         const jitter = (rand() - 0.5) * 0.018;
@@ -1548,11 +1548,11 @@ function buildElementParticleCloud(el, seed) {
         else if (side === 2) { nx = t; ny = clamp01(1 + jitter); }
         else { nx = clamp01(jitter); ny = t; }
       } else {
-        const gridIdx = i - Math.floor(count * 0.62);
-        const cols = isMobile ? 9 : 14;
-        const rows = Math.max(4, Math.ceil((count * 0.38) / cols));
-        const gx = (gridIdx % cols) + 0.2 + rand() * 0.6;
-        const gy = (Math.floor(gridIdx / cols) % rows) + 0.2 + rand() * 0.6;
+        const gridIdx = i - Math.floor(count * 0.30);
+        const cols = isMobile ? 12 : 18;
+        const rows = Math.max(6, Math.ceil((count * 0.70) / cols));
+        const gx = (gridIdx % cols) + 0.15 + rand() * 0.7;
+        const gy = (Math.floor(gridIdx / cols) % rows) + 0.15 + rand() * 0.7;
         nx = clamp01(gx / cols);
         ny = clamp01(gy / rows);
       }
@@ -1764,7 +1764,7 @@ class ReverseScatterAssembler {
         forceScatterUntil: 0
       };
       item.progress = this.computeTargetProgress(r.top, r.width, r.height, sy);
-      item.wasBuilt = item.progress >= 0.96;
+      item.wasBuilt = item.progress >= 0.994;
       this.applyDomState(item);
       return item;
     });
@@ -1792,20 +1792,21 @@ class ReverseScatterAssembler {
     if (width === 0 && height === 0) return 1;
     const vh = Math.max(1, this.h);
     const maxScroll = this.maxScroll || 0;
-    const bottomBoost = maxScroll > 0 && y > maxScroll - 260
-      ? clamp01((y - (maxScroll - 260)) / 220)
+    const bottomBoost = maxScroll > 0 && y > maxScroll - 180
+      ? clamp01((y - (maxScroll - 180)) / 160)
       : 0;
 
-    const startY = vh * 1.04;
-    const endY = vh * 0.56;
+    // Generous viewport sweep (0.96*vh -> 0.22*vh) so the picture generates smoothly as you scroll
+    const startY = vh * 0.96;
+    const endY = vh * 0.22;
     const raw = (startY - rectTop) / Math.max(1, startY - endY);
     return clamp01(Math.max(raw, bottomBoost));
   }
 
   applyDomState(item) {
     const p = item.progress;
-    if (p >= 0.96) {
-      if (!item.wasBuilt || item.lastDomP < 0.96) {
+    if (p >= 0.994) {
+      if (!item.wasBuilt || item.lastDomP < 0.994) {
         item.wasBuilt = true;
         item.lastDomP = 1;
         item.el.classList.add('star-built');
@@ -1817,20 +1818,20 @@ class ReverseScatterAssembler {
       return;
     }
 
-    if (item.wasBuilt && p < 0.92) {
+    if (item.wasBuilt && p < 0.97) {
       item.wasBuilt = false;
       item.el.classList.remove('star-built');
     }
 
-    if (!item.wasBuilt && Math.abs(p - item.lastDomP) > 0.004) {
+    if (!item.wasBuilt && Math.abs(p - item.lastDomP) > 0.0008) {
       item.lastDomP = p;
-      const genP = smoothstep(0.14, 0.94, p);
-      const op = smoothstep(0.06, 0.24, p);
+      const genP = smoothstep(0.06, 0.99, p);
+      const op = smoothstep(0.02, 0.18, p);
       const inv = 1 - genP;
       item.el.style.setProperty('--gen-b', `${((1 - genP) * 100).toFixed(2)}%`);
       item.el.style.setProperty('--rev-op', op.toFixed(3));
-      item.el.style.setProperty('--rev-scale', (1 + inv * 0.022).toFixed(4));
-      item.el.style.setProperty('--rev-y', `${(inv * 14).toFixed(1)}px`);
+      item.el.style.setProperty('--rev-scale', (1 + inv * 0.026).toFixed(4));
+      item.el.style.setProperty('--rev-y', `${(inv * 16).toFixed(1)}px`);
     }
   }
 
@@ -1905,8 +1906,10 @@ class ReverseScatterAssembler {
       ctx.fillRect(a.x, a.y, a.sz, a.sz);
     }
 
-    // 2. Scroll-Scrubbed 1-2px Monochrome & Champagne-Gold Micro-Dust Assembly
-    const damp = 1 - Math.exp(-16.0 * Math.max(dt, 0.016));
+    // 2. Smooth, Fluid Scroll-Scrubbed Picture Particle Generation (never instant!)
+    const dtSafe = Math.max(dt, 0.008);
+    const smoothDamp = 1 - Math.exp(-4.6 * dtSafe);
+    const maxStep = dtSafe * 1.12; // Caps fast scroll-flick speed so every pic prints smoothly over ~0.9s
     const vh = this.h;
     const sy = window.scrollY;
     let anyMoving = false;
@@ -1923,47 +1926,54 @@ class ReverseScatterAssembler {
       const targetP = now < item.forceScatterUntil
         ? 0.04
         : this.computeTargetProgress(rectTop, item.width, item.height, sy);
-      if (item.forceScatterUntil > 0 && now < item.forceScatterUntil + 750) {
-        item.progress += (targetP - item.progress) * damp;
-        if (Math.abs(targetP - item.progress) < 0.004) {
-          item.progress = targetP;
-          item.forceScatterUntil = 0;
-        }
+      if (item.forceScatterUntil > 0 && now >= item.forceScatterUntil + 950) {
+        item.forceScatterUntil = 0;
+      }
+
+      const diff = targetP - item.progress;
+      if (Math.abs(diff) > 0.0008) {
+        const rawStep = diff * smoothDamp;
+        const step = Math.abs(rawStep) > maxStep ? Math.sign(rawStep) * maxStep : rawStep;
+        item.progress = clamp01(item.progress + step);
         anyMoving = true;
-      } else if (Math.abs(targetP - item.progress) > 0.001) {
+      } else if (item.progress !== targetP) {
         item.progress = targetP;
-        anyMoving = true;
       }
 
       this.applyDomState(item);
 
-      // LIVE PIC GENERATOR ONLY: horizontal champagne-gold scanline sweeps top -> bottom while
+      // LIVE PIC GENERATOR ONLY: silky horizontal champagne-gold scanline sweeps top -> bottom while
       // ungenerated micro-dust pixel grains below pull inward and snap straight into the scanline!
-      if (item.progress > 0.02 && item.progress < 0.96 && rectTop < vh + 180 && rectBottom > -160) {
+      if (item.progress > 0.01 && item.progress < 0.994 && rectTop < vh + 180 && rectBottom > -160) {
         anyMoving = true;
         const buckets = item.particles;
         const pGlobal = item.progress;
-        const genP = smoothstep(0.14, 0.94, pGlobal);
+        const genP = smoothstep(0.06, 0.99, pGlobal);
         const rLeft = item.docLeft;
         const rWidth = item.width;
         const rHeight = item.height;
         const genY = rectTop + genP * rHeight;
-        const envIn = smoothstep(0.02, 0.16, pGlobal);
-        const envOut = 1 - smoothstep(0.84, 0.96, pGlobal);
-        const baseAlpha = envIn * envOut * (dark ? 0.88 : 0.72);
+        const envIn = smoothstep(0.01, 0.14, pGlobal);
+        const envOut = 1 - smoothstep(0.88, 0.994, pGlobal);
+        const baseAlpha = envIn * envOut * (dark ? 0.90 : 0.74);
         if (baseAlpha <= 0.01) continue;
 
-        if (genP > 0.01 && genP < 0.99 && genY > -8 && genY < this.h + 8) {
-          ctx.globalAlpha = baseAlpha * 0.86;
+        if (genP > 0.008 && genP < 0.994 && genY > -16 && genY < this.h + 16) {
+          // Soft multi-layered warm champagne-gold scan band + crisp 1.5px printing hairline
           ctx.fillStyle = cols[1];
+          ctx.globalAlpha = baseAlpha * 0.14;
+          ctx.fillRect(rLeft, genY - 2, rWidth, 16);
+          ctx.globalAlpha = baseAlpha * 0.34;
+          ctx.fillRect(rLeft, genY - 1, rWidth, 5);
+          ctx.globalAlpha = baseAlpha * 0.92;
           ctx.fillRect(rLeft, genY - 0.75, rWidth, 1.5);
 
-          const edgeCount = Math.min(28, Math.max(10, Math.round(rWidth / 26)));
+          const edgeCount = Math.min(32, Math.max(12, Math.round(rWidth / 22)));
           ctx.globalAlpha = baseAlpha;
           ctx.fillStyle = cols[0];
           for (let e = 0; e < edgeCount; e++) {
-            const ex = rLeft + ((e + 0.5) / edgeCount) * rWidth + Math.sin(tSec * 7 + e * 2.1) * 4;
-            const ey = genY + Math.cos(tSec * 9 + e * 1.9) * 3.5;
+            const ex = rLeft + ((e + 0.5) / edgeCount) * rWidth + Math.sin(tSec * 5.2 + e * 2.1) * 4.5;
+            const ey = genY + Math.cos(tSec * 6.4 + e * 1.9) * 3.8;
             const esz = 1.6 + (e % 2) * 0.9;
             ctx.fillRect(ex, ey, esz, esz);
           }
